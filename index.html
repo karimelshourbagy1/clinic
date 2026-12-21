@@ -826,18 +826,19 @@ bdi,.bdi{unicode-bidi:isolate}
       <div class="blk">
         <div class="blk-h"><span class="n">1</span><h3>بيانات المريض</h3></div>
         <div class="grid g3">
-          <div><label class="f" for="p-name">الاسم بالعربي</label><input id="p-name" dir="rtl" autocomplete="off"></div><div><label class="f" for="p-name-en">الاسم بالإنجليزي</label><input id="p-name-en" class="ltr" dir="ltr" style="text-align:left" autocomplete="off" placeholder="Name in English"></div>
+          <div><label class="f" for="p-name-en">الاسم بالإنجليزي</label><input id="p-name-en" class="ltr" dir="ltr" style="text-align:left" autocomplete="off" placeholder="Name in English"></div>
           <div><label class="f" for="p-phone">التليفون</label><input id="p-phone" type="tel" class="ltr" autocomplete="off"></div>
           <div><label class="f" for="p-age">السن</label><input id="p-age" autocomplete="off" placeholder="مثلاً 28 سنة"></div>
           <div><label class="f">النوع</label><div class="seg" id="p-sex"><button type="button" data-v="ذكر" aria-pressed="false">ذكر</button><button type="button" data-v="أنثى" aria-pressed="false">أنثى</button></div></div>
-          <div><label class="f">لغة المريض (الرسايل والروشتة)</label><div class="seg" id="p-lang"><button type="button" data-v="ar" aria-pressed="true">عربي</button><button type="button" data-v="en" aria-pressed="false">English</button></div></div>
           <div><label class="f" for="p-file">رقم الملف</label><input id="p-file" class="ltr"></div>
           <div><label class="f" for="p-fitz">Fitzpatrick</label><select id="p-fitz"><option value="">—</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option></select></div>
-          <div><label class="f" for="p-dob">تاريخ الميلاد</label><input id="p-dob" type="date"></div>
           <div><label class="f" for="p-job">المهنة</label><input id="p-job" autocomplete="off"></div>
-          <div><label class="f" for="p-addr">العنوان / المنطقة</label><input id="p-addr" autocomplete="off"></div>
           <div><label class="f" for="v-clinic">المكان</label><select id="v-clinic"></select></div>
           <div><label class="f" for="v-date">تاريخ الزيارة</label><input id="v-date" type="date"></div>
+          <div><label class="f">نوع البشرة</label><div class="chips" id="p-skin"></div></div>
+          <div class="flag-q"><span>Diabetic?</span><div class="seg" id="p-dm"><button type="button" class="yes" data-v="yes" aria-pressed="false">Yes</button><button type="button" class="no" data-v="no" aria-pressed="false">No</button></div></div>
+          <div class="flag-q"><span>Hypertensive?</span><div class="seg" id="p-htn"><button type="button" class="yes" data-v="yes" aria-pressed="false">Yes</button><button type="button" class="no" data-v="no" aria-pressed="false">No</button></div></div>
+          <div><label class="f" for="p-ref">Referred by?</label><input id="p-ref" list="p-ref-l" autocomplete="off"><datalist id="p-ref-l"></datalist></div>
         </div>
         <div class="dup" id="sh-dup" hidden></div>
       </div>
@@ -853,23 +854,14 @@ bdi,.bdi{unicode-bidi:isolate}
         <div class="blk-h"><span class="n">2</span><h3>التاريخ المرضي</h3></div>
         <div class="grid">
           <div><label class="f" for="p-co">الشكوى (C/O)</label><textarea id="p-co" rows="2"></textarea></div>
+          <div><label class="f" for="p-hpi">HPI — بداية الحالة · مسارها · مدتها (Onset · Course · Duration)</label><textarea id="p-hpi" rows="2"></textarea></div>
           <div><label class="f" for="p-pmh">Past History — أمراض، عمليات، إجراءات سابقة ومضاعفاتها</label><textarea id="p-pmh" rows="2"></textarea></div>
           <div class="grid g2">
             <div><label class="f" for="p-allergy" style="color:var(--red);font-weight:700">⚠️ الحساسية (أدوية، بنج، أكل…)</label><input id="p-allergy" autocomplete="off" placeholder="مثلاً: بنسلين، أسبرين — أو لا يوجد"></div>
             <div><label class="f" for="p-meds">الأدوية الحالية</label><input id="p-meds" autocomplete="off" placeholder="سيولة، ضغط، سكر، هرمونات…"></div>
           </div>
-          <div class="grid g2">
-            <div><label class="f">نوع البشرة</label><div class="chips" id="p-skin"></div></div>
-            <div><label class="f" for="p-skincare">روتين البشرة الحالي</label><input id="p-skincare" autocomplete="off" placeholder="غسول، ريتينول، صن بلوك…"></div>
-          </div>
-          <div class="grid g2">
-            <div><label class="f">جه منين؟</label><div class="chips" id="p-src"></div></div>
-            <div><label class="f" for="p-ref">مين رشّحه؟ (اكتب اسم مريض)</label><input id="p-ref" list="p-ref-l" autocomplete="off"><datalist id="p-ref-l"></datalist></div>
-          </div>
-          <div class="flags">
-            <div class="flag-q"><span>Diabetic?</span><div class="seg" id="p-dm"><button type="button" class="yes" data-v="yes" aria-pressed="false">Yes</button><button type="button" class="no" data-v="no" aria-pressed="false">No</button></div></div>
-            <div class="flag-q"><span>Hypertensive?</span><div class="seg" id="p-htn"><button type="button" class="yes" data-v="yes" aria-pressed="false">Yes</button><button type="button" class="no" data-v="no" aria-pressed="false">No</button></div></div>
-          </div>
+          <div><label class="f" for="p-skincare">روتين البشرة الحالي</label><input id="p-skincare" autocomplete="off" placeholder="غسول، ريتينول، صن بلوك…"></div>
+          <div><label class="f">جه منين؟</label><div class="chips" id="p-src"></div></div>
           <div><label class="f">تنبيهات قبل أي إجراء</label><div class="chips warn" id="p-flags"></div></div>
         </div>
       </div>
@@ -878,8 +870,9 @@ bdi,.bdi{unicode-bidi:isolate}
         <div class="blk-h"><span class="n">3</span><h3>التشخيص والخطة</h3></div>
         <div class="grid">
           <div><label class="f" for="v-exam">الفحص (O/E) — الشكل، المكان، التوزيع، الديرموسكوب</label><textarea id="v-exam" rows="2"></textarea></div>
-          <div><div class="spread"><label class="f" for="v-ddx" style="margin:0">Provisional Diagnosis</label><select id="v-dxpick" aria-label="اختار تشخيص من القائمة" style="width:auto;min-height:34px;padding:4px 8px;font-size:.84rem"></select></div><textarea id="v-ddx" rows="2" class="ltr" style="text-align:left;margin-top:6px"></textarea><div id="v-edu" class="edu" hidden></div>
+          <div><label class="f" for="v-ddx" style="margin:0">Differential Diagnosis (DDx)</label><textarea id="v-ddx" rows="2" class="ltr" style="text-align:left;margin-top:6px"></textarea>
             <div style="margin-top:8px"><label class="f">التحسن من آخر زيارة</label><div class="chips" id="v-imp"><button type="button" data-v="0">مفيش</button><button type="button" data-v="25">25٪</button><button type="button" data-v="50">50٪</button><button type="button" data-v="75">75٪</button><button type="button" data-v="100">خف تماماً</button><button type="button" data-v="-1">أسوأ</button></div></div></div>
+          <div><div class="spread"><label class="f" for="v-pdx" style="margin:0">Provisional Diagnosis</label><select id="v-dxpick" aria-label="اختار تشخيص من القائمة" style="width:auto;min-height:34px;padding:4px 8px;font-size:.84rem"></select></div><textarea id="v-pdx" rows="2" class="ltr" style="text-align:left;margin-top:6px"></textarea><div id="v-edu" class="edu" hidden></div></div>
           <div><label class="f">التحاليل والفحوصات المطلوبة</label><div class="chips" id="v-inv"></div>
             <input id="v-inv-x" placeholder="تحاليل تانية…" style="margin-top:8px"></div>
           <div><div class="spread"><label class="f" for="v-plan" style="margin:0">الخطة / الروشتة</label>
@@ -1589,7 +1582,7 @@ function clinicNow(){var d=new Date(),now=d.getHours()*60+d.getMinutes(),best=nu
 function blankVisit(){
   var cn=clinicNow();
   var lastCl=(cn&&cn.id)||lget("lastClinic","")||((CL.filter(function(c){return c.active;})[0]||{}).id||"");
-  return {vid:null,d:today(),clinicId:lastCl,items:[],paid:"",next:"",ddx:"",plan:"",note:""};
+  return {vid:null,d:today(),clinicId:lastCl,items:[],paid:"",next:"",ddx:"",pdx:"",plan:"",note:""};
 }
 function openSheet(pid,vid,ap){
   var p=pid?patById(pid):null;
@@ -1610,17 +1603,17 @@ function fillSheet(){
   var p=SH.p,v=SH.v;
   $("sh-title").textContent=p.id?(p.name||"بدون اسم"):"حالة جديدة";
   $("sh-meta").textContent=p.id?([p.fileNo,(p.visits||[]).length+" زيارة",v.vid?"بتعدّل زيارة "+(v.d||""):"زيارة جديدة"].join(" · ")):"";
-  $("p-name").value=p.nameEn&&p.name===p.nameEn?"":(p.name||"");$("p-name-en").value=p.nameEn||"";$("p-phone").value=p.phone||"";$("p-age").value=p.age||"";$("p-file").value=p.fileNo||"";
-  $("p-fitz").value=p.fitz||"";$("p-co").value=p.complaint||"";$("p-pmh").value=p.history||"";
+  $("p-name-en").value=p.nameEn||"";$("p-phone").value=p.phone||"";$("p-age").value=p.age||"";$("p-file").value=p.fileNo||"";
+  $("p-fitz").value=p.fitz||"";$("p-co").value=p.complaint||"";$("p-pmh").value=p.history||"";$("p-hpi").value=p.hpi||"";
   seg($("p-sex"),p.sex,function(x){SH.p.sex=x;touch();renderProg();});
-  seg($("p-lang"),p.lang||"ar",function(x){SH.p.lang=x;touch();renderEdu();});
+
   seg($("p-dm"),p.dm,function(x){SH.p.dm=x;touch();});
   seg($("p-htn"),p.htn,function(x){SH.p.htn=x;touch();});
   var fl=p.flags||[];
   $("p-flags").innerHTML=FLAGS.map(function(f){return '<button type="button" aria-pressed="'+(fl.indexOf(f)>-1)+'">'+esc(f)+'</button>';}).join("");
   $("v-clinic").innerHTML=clinicOptions(v.clinicId,true)||'<option value="">ضيف مكان من الإعدادات</option>';
   if(v.clinicId)$("v-clinic").value=v.clinicId;
-  $("v-date").value=v.d||"";$("v-ddx").value=v.ddx||"";$("v-plan").value=v.plan||"";$("v-next").value=v.next||"";$("v-note").value=v.note||"";
+  $("v-date").value=v.d||"";$("v-ddx").value=v.ddx||"";$("v-pdx").value=v.pdx||"";$("v-plan").value=v.plan||"";$("v-next").value=v.next||"";$("v-note").value=v.note||"";
   $("b-paid").value=v.paid===0&&v.credit?"0":(v.paid||"");$("b-d10").checked=!!v.disc10;$("b-d10-l").textContent="خصم "+(+SET.disc||10)+"٪ على الزيارة كلها";$("b-d10-wrap").classList.toggle("disc-on",!!v.disc10);$("b-credit").checked=!!v.credit;$("b-pm").value=v.pm||"كاش";renderRxTpl();renderProg();
   renderInv();renderAcct();renderPhotos();$("ai-wrap").hidden=!sampleFn;$("ai-out").hidden=true;$("ai-act").hidden=true;
   $("proc").open=!!(v.items&&v.items.length)||!p.id;
@@ -1628,10 +1621,10 @@ function fillSheet(){
   renderConsult();renderItems();renderPicker();renderHist();updateWa();refList();fillProfile();renderQual();renderEdu();
 }
 function touch(){if(SH){SH.dirty=true;$("sh-msg").textContent="";}}
-[["p-name","name"],["p-name-en","nameEn"],["p-phone","phone"],["p-age","age"],["p-file","fileNo"],["p-co","complaint"],["p-pmh","history"]].forEach(function(x){
+[["p-name-en","nameEn"],["p-phone","phone"],["p-age","age"],["p-file","fileNo"],["p-co","complaint"],["p-hpi","hpi"],["p-pmh","history"]].forEach(function(x){
   $(x[0]).addEventListener("input",function(){SH.p[x[1]]=$(x[0]).value;touch();if(x[1]==="name"||x[1]==="nameEn"||x[1]==="phone")dupCheck();if(x[1]==="phone")updateWa();});});
 $("p-fitz").addEventListener("change",function(){SH.p.fitz=$("p-fitz").value;touch();});
-[["v-date","d"],["v-ddx","ddx"],["v-plan","plan"],["v-next","next"],["v-note","note"]].forEach(function(x){
+[["v-date","d"],["v-ddx","ddx"],["v-pdx","pdx"],["v-plan","plan"],["v-next","next"],["v-note","note"]].forEach(function(x){
   $(x[0]).addEventListener("input",function(){SH.v[x[1]]=$(x[0]).value;touch();if(x[1]==="ddx")renderEdu();});});
 $("v-clinic").addEventListener("change",function(){SH.v.clinicId=$("v-clinic").value;touch();
   SH.v.items.forEach(function(it){if(it.k==="k"&&it.consult){var base=consultPrice(it.sid);it.base=base;it.listPrice=base;it.price=it.disc?discounted(base,it.discPct):base;}});
@@ -2016,18 +2009,18 @@ function renderHist(){
 }
 
 /* save */
-function visitHasContent(v){return (v.ses&&v.ses.type)||(v.items&&v.items.length)||v.prog||v.ddx||v.plan||v.note||v.next||(v.cons&&v.cons.length);}
+function visitHasContent(v){return (v.ses&&v.ses.type)||(v.items&&v.items.length)||v.prog||v.pdx||v.ddx||v.plan||v.note||v.next||(v.cons&&v.cons.length);}
 function saveSheet(){
   var p=SH.p,v=SH.v;
   p.nameEn=(p.nameEn||"").trim();p.name=(p.name||"").trim()||p.nameEn;
-  if(!p.name){$("p-name").focus();$("sh-msg").textContent="اكتب اسم المريض الأول (عربي أو إنجليزي).";return;}
+  if(!p.name){$("p-name-en").focus();$("sh-msg").textContent="اكتب اسم المريض الأول.";return;}
   var real=p.id?patById(p.id):null;
   var np=real?clone(real):{id:uid("pt"),visits:[],createdAt:Date.now()};
-  ["fileNo","name","nameEn","phone","age","sex","fitz","complaint","history","notes","dm","htn","flags","src","dob","job","addr","allergy","meds","skin","skincare","ref","refId"].forEach(function(k){if(p[k]!==undefined)np[k]=p[k];});
+  ["fileNo","name","nameEn","phone","age","sex","fitz","complaint","history","hpi","notes","dm","htn","flags","src","dob","job","addr","allergy","meds","skin","skincare","ref","refId"].forEach(function(k){if(p[k]!==undefined)np[k]=p[k];});
   if(!np.fileNo)np.fileNo=nextFile();
   if(visitHasContent(v)){
     var t=itemsTotals(v.items,clinic(v.clinicId),v.paid,v.credit);
-    var nv={vid:v.vid||uid("v"),d:v.d||today(),clinicId:v.clinicId||"",items:clone(v.items),disc10:!!v.disc10,paid:(v.paid===""||v.paid==null)?(v.credit?0:""):(+v.paid||0),credit:!!v.credit,next:v.next||"",ddx:(v.ddx||"").trim(),plan:(v.plan||"").trim(),note:(v.note||"").trim(),cons:(v.cons||[]).slice(),ck:v.ck||{},prog:v.prog||null,exam:(v.exam||"").trim(),imp:v.imp||"",rate:+v.rate||0,inv:(v.inv||[]).slice(),invx:(v.invx||"").trim(),pm:v.pm||"كاش",wt:+v.wt||0,ses:(v.ses&&v.ses.type)?clone(v.ses):null};
+    var nv={vid:v.vid||uid("v"),d:v.d||today(),clinicId:v.clinicId||"",items:clone(v.items),disc10:!!v.disc10,paid:(v.paid===""||v.paid==null)?(v.credit?0:""):(+v.paid||0),credit:!!v.credit,next:v.next||"",ddx:(v.ddx||"").trim(),pdx:(v.pdx||"").trim(),plan:(v.plan||"").trim(),note:(v.note||"").trim(),cons:(v.cons||[]).slice(),ck:v.ck||{},prog:v.prog||null,exam:(v.exam||"").trim(),imp:v.imp||"",rate:+v.rate||0,inv:(v.inv||[]).slice(),invx:(v.invx||"").trim(),pm:v.pm||"كاش",wt:+v.wt||0,ses:(v.ses&&v.ses.type)?clone(v.ses):null};
     if(v.apid)nv.apid=v.apid;
     if(v.src)nv.src=v.src;
     var ov0=(np.visits||[]).filter(function(x){return x.vid===nv.vid;})[0];nv.invn=(ov0&&ov0.invn)||v.invn||(t.gross>0?nextInv():0);if(nv.invn)SH.v.invn=nv.invn;
@@ -2060,7 +2053,7 @@ function askLeave(go){
   $("lv-go").addEventListener("click",function(){SH.dirty=false;leaveOk=true;go();});
 }
 $("sh-back").addEventListener("click",function(){var go=function(){showView("v-cases");renderPatients();};if(SH&&SH.dirty)askLeave(go);else go();});
-$("btn-new").addEventListener("click",function(){var go=function(){openSheet(null);setTimeout(function(){$("p-name").focus();},50);};
+$("btn-new").addEventListener("click",function(){var go=function(){openSheet(null);setTimeout(function(){$("p-name-en").focus();},50);};
   if(!$("v-sheet").hidden&&SH&&SH.dirty)askLeave(go);else go();});
 
 /* ================= PRICES ================= */
@@ -3017,9 +3010,9 @@ $("sh-rxsend").addEventListener("click",function(e){var p=SH.p,a=$("sh-rxsend");
   a.href=l;if(waWeb())a.target="kswa";copyRx(rxBlob());});
 function renderDxPick(){var s=$("v-dxpick");if(!s)return;s.innerHTML='<option value="">+ من القائمة…</option>'+EDU.map(function(e){return '<option value="'+e[0]+'">'+esc(e[1])+'</option>';}).join("");}
 $("v-dxpick").addEventListener("change",function(){var e=eduById($("v-dxpick").value);$("v-dxpick").value="";if(!e||!SH)return;
-  var d=(SH.v.ddx||"").trim();if(d.toLowerCase().indexOf(e[1].toLowerCase())<0)SH.v.ddx=d?d+", "+e[1]:e[1];
-  $("v-ddx").value=SH.v.ddx;touch();renderEdu();});
-function renderEdu(){var box=$("v-edu");if(!box||!SH)return;var m=eduMatch(SH.v.ddx).slice(0,2);box.hidden=!m.length;if(!m.length){box.innerHTML="";return;}
+  var d=(SH.v.pdx||"").trim();if(d.toLowerCase().indexOf(e[1].toLowerCase())<0)SH.v.pdx=d?d+", "+e[1]:e[1];
+  $("v-pdx").value=SH.v.pdx;touch();renderEdu();});
+function renderEdu(){var box=$("v-edu");if(!box||!SH)return;var m=eduMatch((SH.v.pdx||"")+" "+(SH.v.ddx||"")).slice(0,2);box.hidden=!m.length;if(!m.length){box.innerHTML="";return;}
   box.innerHTML='<div class="m">💡 رسالة توعية للمريض — بتتبعت مع الروشتة لما تضغط «ابعت الروشتة واتساب»:</div>'+m.map(function(e){
     return '<div class="edu-it"><label><input type="checkbox" data-edu="'+e[0]+'"'+(eduOn(e)?" checked":"")+'> <span><b>'+esc(e[1])+'</b>'+(e[3]?' <span class="m">· ذكورة: مش بتتبعت غير لو علّمت عليها</span>':'')+'</span></label>'+
       '<button type="button" class="btn s ghost" data-edv="'+e[0]+'">شوف الرسالة</button>'+(waLink(SH.p.phone,"")?'<a class="btn s ghost" data-eds="'+e[0]+'" href="#" target="_blank" rel="noopener">ابعتها لوحدها</a>':'')+
@@ -3408,14 +3401,14 @@ function renderAlert(){if(!SH)return;var p=SH.p,parts=[];
   var box=$("sh-alert");box.hidden=!((p.allergy||"").trim()||fl.length);box.innerHTML='<span aria-hidden="true">⚠️</span><div>'+parts.join(" · ")+'</div>';
   var ltv=$("sh-ltv");if(p.id){var real=patById(p.id)||p,sp=patSpent(real),n=(real.visits||[]).length,lv=lastVisitDate(real),rf=referrals(real);
     ltv.innerHTML='<span class="pill'+(isVip(real)?' g':'')+'">'+(isVip(real)?"VIP · ":"")+'إجمالي '+fmt(sp)+' ج</span> <span class="pill">'+n+' زيارة</span>'+(lv?' <span class="pill">آخر زيارة '+esc(fmtD(lv))+'</span>':'')+(rf?' <span class="pill t">رشّح '+rf+'</span>':'')+(p.src?' <span class="pill">جه من: '+esc(srcName(p.src)||p.src)+'</span>':'');ltv.hidden=false;}else ltv.hidden=true;}
-function fillProfile(){var p=SH.p;$("p-allergy").value=p.allergy||"";$("p-meds").value=p.meds||"";$("p-dob").value=p.dob||"";$("p-job").value=p.job||"";$("p-addr").value=p.addr||"";$("p-skincare").value=p.skincare||"";
+function fillProfile(){var p=SH.p;$("p-allergy").value=p.allergy||"";$("p-meds").value=p.meds||"";$("p-job").value=p.job||"";$("p-skincare").value=p.skincare||"";
   $("p-ref").value=p.ref||"";$("p-skin").innerHTML=SKIN.map(function(s){return '<button type="button" data-v="'+s+'" aria-pressed="'+(p.skin===s)+'">'+s+'</button>';}).join("");
   $("p-src").innerHTML=SRC.map(function(s){return '<button type="button" data-v="'+s[0]+'" aria-pressed="'+(p.src===s[0])+'">'+s[1]+'</button>';}).join("");
   $("v-exam").value=SH.v.exam||"";try{renderSes();}catch(e){}qa("button",$("v-imp")).forEach(function(b){b.setAttribute("aria-pressed",String(String(SH.v.imp)===b.getAttribute("data-v")));});
   renderAlert();renderRxWarn();}
-[["p-allergy","allergy"],["p-meds","meds"],["p-job","job"],["p-addr","addr"],["p-skincare","skincare"]].forEach(function(x){$(x[0]).addEventListener("input",function(){SH.p[x[1]]=$(x[0]).value;touch();renderAlert();renderRxWarn();});});
+[["p-allergy","allergy"],["p-meds","meds"],["p-job","job"],["p-skincare","skincare"]].forEach(function(x){$(x[0]).addEventListener("input",function(){SH.p[x[1]]=$(x[0]).value;touch();renderAlert();renderRxWarn();});});
 $("p-ref").addEventListener("change",function(){var v=$("p-ref").value.trim();SH.p.ref=v;var m=PAT.filter(function(x){return x.name===v||(x.fileNo&&v.indexOf(x.fileNo)>-1);})[0];SH.p.refId=m?m.id:"";touch();});
-$("p-dob").addEventListener("change",function(){SH.p.dob=$("p-dob").value;var a=ageFromDob(SH.p.dob);if(a){SH.p.age=a;$("p-age").value=a;}touch();});
+
 ["p-skin","p-src"].forEach(function(id){$(id).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var k=id==="p-skin"?"skin":"src",v=b.getAttribute("data-v");SH.p[k]=SH.p[k]===v?"":v;qa("button",$(id)).forEach(function(x){x.setAttribute("aria-pressed",String(x.getAttribute("data-v")===SH.p[k]));});touch();renderAlert();});});
 $("v-exam").addEventListener("input",function(){SH.v.exam=$("v-exam").value;touch();});
 $("v-imp").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var v=b.getAttribute("data-v");SH.v.imp=String(SH.v.imp)===v?"":v;qa("button",$("v-imp")).forEach(function(x){x.setAttribute("aria-pressed",String(String(SH.v.imp)===x.getAttribute("data-v")));});touch();});

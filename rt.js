@@ -188,31 +188,57 @@
     }
     return PX;
   }
-  function shrink(file) {
-    return new Promise(function (res, rej) {
-      var url = URL.createObjectURL(file), im = new Image();
-      im.onload = function () {
+  // Encode locally. Review the exact stored copy for documents before committing it.
+  function preparePhoto(file, documentMode) {
+    return new Promise(function(resolve,reject){
+      var url=URL.createObjectURL(file), im=new Image();
+      im.onerror=function(){URL.revokeObjectURL(url);reject({code:"bad_image"});};
+      im.onload=function(){
         URL.revokeObjectURL(url);
-        var side = 1600, q = 0.82, out;
-        for (var t = 0; t < 6; t++) {
-          var s = Math.min(1, side / Math.max(im.width, im.height)), cv = document.createElement("canvas");
-          cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
-          cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
-          out = cv.toDataURL("image/jpeg", q);
-          if (out.length < 900000) return res(out);
-          side = Math.round(side * 0.8); q = Math.max(0.6, q - 0.05);
-        }
-        res(out);
+        try {
+          var cv=document.createElement("canvas"), side=documentMode?3600:1600;
+          for(var i=0;i<6;i++){
+            var scale=Math.min(1,side/Math.max(im.width,im.height));
+            cv.width=Math.max(1,Math.round(im.width*scale));
+            cv.height=Math.max(1,Math.round(im.height*scale));
+            var ctx=cv.getContext("2d");
+            ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+            ctx.drawImage(im,0,0,cv.width,cv.height);
+            var data=cv.toDataURL("image/jpeg",documentMode?0.94:Math.max(.6,.82-.05*i));
+            if(data.startsWith("data:image/jpeg;base64,")&&data.length<900000){
+              resolve({data:data,width:cv.width,height:cv.height});return;
+            }
+            side=Math.round(Math.min(side,Math.max(im.width,im.height))*(documentMode ? .88 : .8));
+          }
+          reject({code:"too_large"});
+        } catch(e){reject(e);}
       };
-      im.onerror = function () { URL.revokeObjectURL(url); rej({ code: "bad_image" }); };
-      im.src = url;
+      im.src=url;
     });
   }
   var assetsApi = {
-    upload: function (file) {
-      var id = "ph" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-      return shrink(file).then(function (d) {
-        return phRef(id).set({ img: d, at: Date.now() }).then(function () { cache[id] = URL.createObjectURL(toBlob(d)); return { id: id }; });
+    prepare:preparePhoto,
+    attach:async function(owner,pid,meta,prepared,canWrite){
+      function guard(){
+        if(!user||user.uid!==owner||!pid||!canWrite())throw {code:"not_ready"};
+      }
+      guard();
+      var patient=fs.doc("data/users/"+owner+"/clinic/patients/"+pid), photo=phRef(meta.id);
+      return fs.runTransaction(async function(tx){
+        guard();
+        var snap=await tx.get(patient);
+        guard();
+        if(!snap.exists)throw {code:"missing_patient"};
+        var raw=snap.data(),p=typeof raw.j==="string"?JSON.parse(raw.j):raw;
+        if(!p||typeof p!=="object"||Array.isArray(p)||(p.photos!=null&&!Array.isArray(p.photos)))throw {code:"invalid_record"};
+        if(meta.vid&&!(p.visits||[]).some(function(v){return v.vid===meta.vid;}))throw {code:"missing_visit"};
+        p.photos=p.photos||[];
+        if(p.photos.some(function(x){return x.id===meta.id;}))return p.updatedAt;
+        p.photos.push(meta);
+        p.updatedAt=Math.max(Date.now(),(+p.updatedAt||0)+1);
+        tx.set(photo,{img:prepared.data,at:Date.now(),pid:pid,vid:meta.vid});
+        tx.set(patient,enc(p));
+        return p.updatedAt;
       });
     },
     delete: function (id) { return phRef(id).delete(); }

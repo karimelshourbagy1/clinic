@@ -942,7 +942,7 @@ bdi,.bdi{unicode-bidi:isolate}
         <div class="blk-h"><span class="n">5</span><h3>صور الحالة (قبل / بعد)</h3>
           <select id="ph-tag" style="width:auto;min-height:34px;padding:4px 8px"><option value="before">قبل</option><option value="after">بعد</option><option value="other">متابعة</option><option value="lab">تحاليل</option><option value="doc">تقرير / روشتة قديمة</option><option value="cons">إقرار ورقي</option></select><select id="ph-area" style="width:auto;min-height:34px;padding:4px 8px"></select><button class="btn s" type="button" id="ph-cmp">قارن قبل / بعد</button>
           <label class="btn s" for="ph-file">+ صورة</label><input id="ph-file" type="file" accept="image/*" multiple hidden></div>
-        <div class="gal" id="ph-gal"></div><div class="m" id="ph-msg"></div>
+        <div class="gal" id="ph-gal"></div><div class="m" id="ph-msg" role="status" aria-live="polite"></div>
       </div>
 
       <div class="blk">
@@ -1211,7 +1211,7 @@ bdi,.bdi{unicode-bidi:isolate}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="rt.js"></script>
+<script src="rt.js?v=photos2"></script>
 <script>
 (function(){
 "use strict";
@@ -2742,47 +2742,90 @@ var CONS={
 var CONS_CAT={"بوتوكس":"inj","فيلر":"inj","سكين بوستر ونضارة":"inj","محفزات كولاجين":"inj","ميزوثيرابي":"needle","ديرمابن":"needle","تقشير":"needle","بشرة":"needle","شعر":"needle","ليزر وأجهزة":"laser","جراحات جلدية":"surg","زوائد وسنط وكي":"surg","حقن موضعي":"surg","ذكورة":"andro"};
 function consKeys(items){var ks=[];(items||[]).forEach(function(it){var ids=it.pk&&pack(it.pk)?(pack(it.pk).items||[]).map(function(x){return x.s;}):[it.sid];
   ids.forEach(function(id){var s=svc(id);if(!s||s.k==="k")return;var k=CONS_CAT[s.c]||"gen";if(ks.indexOf(k)<0)ks.push(k);});});return ks;}
-function renderCare(){if(!SH)return;var p=SH.p,v=SH.v,txt=careText(p,v.items,v.ses),need=consKeys(v.items),have=(v.cons||[]).map(function(c){return c.t;});
+function renderCare(){if(!SH)return;var p=SH.p,v=SH.v,txt=careText(p,v.items,v.ses),need=consKeys(v.items),have=(v.cons||[]).filter(function(c){return !c.voidAt;}).map(function(c){return c.t;});
   var l=txt?waLink(p.phone,txt):null,a=$("care-wa");a.hidden=!l;if(l)a.href=l;$("care-copy").hidden=!txt;
   var miss=need.filter(function(k){return have.indexOf(k)<0;});
   $("care-sum").innerHTML=(need.length?(miss.length?'<span class="pill a">محتاج موافقة: '+miss.map(function(k){return esc(CONS[k][0].replace(/^موافقة على /,""));}).join("، ")+'</span>':'<span class="pill t">الموافقات موقّعة ✓</span>'):'<span class="m">الموافقة والتعليمات بتظهر لما تضيف إجراء.</span>')+(txt?' <span class="pill">تعليمات: '+careKeys(v.items,v.ses).map(function(k){return esc(CARE[k][0].replace(/^بعد /,""));}).join("، ")+'</span>':'');
-  $("cons-list").innerHTML=(v.cons||[]).map(function(c,i){return '<div class="it" style="cursor:default"><img alt="توقيع" src="'+esc(c.sig)+'" style="height:38px;background:#fff;border-radius:6px;padding:2px"><div class="main"><div class="t">'+esc((CONS[c.t]||CONS.gen)[0])+'</div><div class="m">'+esc(c.nm||"")+' · '+esc(new Date(c.at).toLocaleString((UILANG==="en"?"en-GB":"ar-EG"),{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}))+(c.ph?' · موافق على استخدام الصور':'')+'</div></div><button class="btn s" type="button" data-cimg="'+i+'">صورة</button><button class="btn s ghost" type="button" data-cx="'+i+'">✕</button></div>';}).join("");
-  qa("[data-cx]",$("cons-list")).forEach(function(b){arm(b,function(){SH.v.cons=(SH.v.cons||[]).slice();SH.v.cons.splice(+b.getAttribute("data-cx"),1);touch();renderCare();},"امسح");});
+  $("cons-list").innerHTML=(v.cons||[]).map(function(c,i){return '<div class="it" style="cursor:default"><img alt="توقيع" src="'+esc(c.sig)+'" style="height:38px;background:#fff;border-radius:6px;padding:2px"><div class="main"><div class="t">'+esc(c.title||(CONS[c.t]||CONS.gen)[0])+'</div><div class="m">'+esc(c.nm||"")+' · '+esc(new Date(c.at).toLocaleString((UILANG==="en"?"en-GB":"ar-EG"),{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}))+(c.voidAt?' · ملغاة':c.version===2?(' · تعليم '+(c.edu?'✓':'✕')+' · إعلان '+(c.ads?'✓':'✕')):c.ph?' · موافقة صور قديمة مشتركة':'')+'</div></div><button class="btn s" type="button" data-cimg="'+i+'">صورة</button>'+(c.voidAt?'':'<button class="btn s ghost" type="button" data-cx="'+i+'">إلغاء</button>')+'</div>';}).join("");
+  qa("[data-cx]",$("cons-list")).forEach(function(b){arm(b,function(){
+    var list=SH.v.cons.slice(),i=+b.getAttribute("data-cx");
+    list[i]=Object.assign({},list[i],{voidAt:Date.now()});SH.v.cons=list;touch();renderCare();
+    toast("الموافقة اتلغت — احفظ الحالة");
+  },"تأكيد الإلغاء");});
   qa("[data-cimg]",$("cons-list")).forEach(function(b){b.addEventListener("click",function(){consImg(SH.v.cons[+b.getAttribute("data-cimg")]);});});
   $("cs-sign").textContent=miss.length?"✍️ توقيع الموافقة ("+miss.length+")":"✍️ موافقة مستنيرة";}
 $("care-copy").addEventListener("click",function(){var t=PT(careText(SH.p,SH.v.items,SH.v.ses),SH.p),b=$("care-copy");try{navigator.clipboard.writeText(t).then(function(){b.textContent="اتنسخت ✓";setTimeout(function(){b.textContent="انسخ التعليمات";},1500);},function(){toast("ماقدرتش أنسخ",true);});}catch(e){toast("ماقدرتش أنسخ",true);}});
-$("cs-sign").addEventListener("click",function(){var need=consKeys(SH.v.items),have=(SH.v.cons||[]).map(function(c){return c.t;}),def=need.filter(function(k){return have.indexOf(k)<0;})[0]||need[0]||"gen";
-  var p=SH.p,t=def;
+$("cs-sign").addEventListener("click",function(){var need=consKeys(SH.v.items),have=(SH.v.cons||[]).filter(function(c){return !c.voidAt;}).map(function(c){return c.t;}),def=need.filter(function(k){return have.indexOf(k)<0;})[0]||need[0]||"gen";
+  var p=SH.p,t=def,visit=SH.v,chart=SH,english=patLang(p)==="en";
+  if(!(p.name||"").trim()&&!(p.nameEn||"").trim()){toast("اكتب اسم المريض الأول",true);return;}
+  var signer=(p.name||"").trim()||(p.nameEn||"").trim();
+  var eduLabel=english?"I agree to the use of my de-identified before/after photos for education.":"أوافق على استخدام صور قبل وبعد من غير إظهار هويتي للتعليم.";
+  var adLabel=english?"I agree to the use of my de-identified before/after photos for advertising.":"أوافق على استخدام صور قبل وبعد من غير إظهار هويتي للإعلان.";
   openDlg('<div class="dh"><div class="main"><h2>موافقة مستنيرة</h2><div class="m">خلّي المريض يقرا ويمضي بصباعه على الشاشة.</div></div><button class="btn s ghost" type="button" id="cn-x">✕</button></div><div class="db">'+
     '<div class="chips" id="cn-t">'+Object.keys(CONS).map(function(k){return '<button type="button" data-v="'+k+'" aria-pressed="'+(k===t)+'">'+esc(CONS[k][0].replace(/^موافقة على /,""))+'</button>';}).join("")+'</div>'+
-    '<div class="card pad" style="background:var(--sunk)"><div data-noi18n dir="'+(patLang(p)==="en"?"ltr":"rtl")+'"><b id="cn-h"></b><p id="cn-b" style="margin:6px 0 0;line-height:1.9"></p></div><p class="m" style="margin:6px 0 0">الاسم: <b>'+esc(p.name||"—")+'</b> · التاريخ: '+esc(SH.v.d||today())+'</p></div>'+
-    '<label class="switch"><input type="checkbox" id="cn-ph"><span>أوافق على استخدام صور قبل/بعد (من غير إظهار الوش أو بياناتي) في التعليم أو الإعلان</span></label>'+
+    '<div class="card pad" style="background:var(--sunk)"><div data-noi18n dir="'+(patLang(p)==="en"?"ltr":"rtl")+'"><b id="cn-h"></b><p id="cn-b" style="margin:6px 0 0;line-height:1.9"></p></div><p class="m" style="margin:6px 0 0">الاسم: <b>'+esc(signer)+'</b> · التاريخ: '+esc(SH.v.d||today())+'</p></div>'+
+    '<div data-noi18n dir="'+(english?'ltr':'rtl')+'"><label class="switch"><input type="checkbox" id="cn-edu"><span>'+esc(eduLabel)+'</span></label>'+
+    '<label class="switch"><input type="checkbox" id="cn-ads"><span>'+esc(adLabel)+'</span></label></div>'+
     '<div><label class="f">توقيع المريض</label><canvas id="cn-pad" width="600" height="200" style="width:100%;height:160px;background:#fff;border:1px dashed var(--line);border-radius:10px;touch-action:none"></canvas><button class="btn s ghost" type="button" id="cn-clr">امسح التوقيع</button></div>'+
     '</div><div class="df"><button class="btn p" type="button" id="cn-ok">حفظ الموافقة</button><button class="btn" type="button" id="cn-no">إلغاء</button></div>',function(){
     function show(){$("cn-h").textContent=PT(CONS[t][0],p);$("cn-b").textContent=PT(CONS[t][1],p);}show();
-    $("cn-t").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;t=b.getAttribute("data-v");qa("button",$("cn-t")).forEach(function(x){x.setAttribute("aria-pressed",String(x===b));});show();});
-    var cv=$("cn-pad"),cx=cv.getContext("2d"),drawn=false,down=false;cx.lineWidth=3;cx.lineCap="round";cx.strokeStyle="#111";
+    $("cn-t").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;if(t!==b.getAttribute("data-v"))resetInk();t=b.getAttribute("data-v");qa("button",$("cn-t")).forEach(function(x){x.setAttribute("aria-pressed",String(x===b));});show();});
+    var cv=$("cn-pad"),cx=cv.getContext("2d"),active=null;cx.lineWidth=3;cx.lineCap="round";cx.strokeStyle="#111";
     function pos(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];}
-    cv.addEventListener("pointerdown",function(e){down=true;drawn=true;cv.setPointerCapture(e.pointerId);var q=pos(e);cx.beginPath();cx.moveTo(q[0],q[1]);});
-    cv.addEventListener("pointermove",function(e){if(!down)return;var q=pos(e);cx.lineTo(q[0],q[1]);cx.stroke();});
-    cv.addEventListener("pointerup",function(){down=false;});cv.addEventListener("pointercancel",function(){down=false;});
-    $("cn-clr").addEventListener("click",function(){cx.clearRect(0,0,cv.width,cv.height);drawn=false;});
+    function resetInk(){active=null;cx.clearRect(0,0,cv.width,cv.height);}
+    function inkPresent(){
+      var pixels=cx.getImageData(0,0,cv.width,cv.height).data,n=0;
+      for(var i=3;i<pixels.length;i+=4)if(pixels[i]>100&&++n>=45)return true;
+      return false;
+    }
+    ["cn-edu","cn-ads"].forEach(function(id){$(id).onchange=function(){
+      if(inkPresent())toast("الاختيارات اتغيرت — وقّع من جديد");
+      resetInk();
+    };});
+    cv.addEventListener("pointerdown",function(e){
+      if(active!==null||e.button!==0)return;
+      active=e.pointerId;cv.setPointerCapture(active);var q=pos(e);cx.beginPath();cx.moveTo(q[0],q[1]);
+    });
+    cv.addEventListener("pointermove",function(e){if(e.pointerId!==active)return;var q=pos(e);cx.lineTo(q[0],q[1]);cx.stroke();});
+    ["pointerup","pointercancel","lostpointercapture"].forEach(function(name){
+      cv.addEventListener(name,function(e){if(active===e.pointerId)active=null;});
+    });
+    $("cn-clr").addEventListener("click",resetInk);
     $("cn-x").addEventListener("click",closeDlg);$("cn-no").addEventListener("click",closeDlg);
-    $("cn-ok").addEventListener("click",function(){if(!drawn){toast("المريض لازم يمضي الأول",true);return;}
+    $("cn-ok").addEventListener("click",function(){if(SH!==chart||SH.v!==visit||SH.p.id!==p.id||((SH.p.name||"").trim()||(SH.p.nameEn||"").trim())!==signer){closeDlg();toast("بيانات الملف اتغيرت، افتح الموافقة من جديد",true);return;}if(active!==null||!inkPresent()){toast("المريض لازم يمضي الأول",true);return;}
       var sm=document.createElement("canvas");sm.width=300;sm.height=100;var sx=sm.getContext("2d");sx.fillStyle="#fff";sx.fillRect(0,0,300,100);sx.drawImage(cv,0,0,300,100);
-      SH.v.cons=(SH.v.cons||[]).filter(function(c){return c.t!==t;}).concat([{t:t,sig:sm.toDataURL("image/jpeg",0.7),at:Date.now(),nm:p.name||"",ph:$("cn-ph").checked?1:0}]);
-      touch();renderCare();closeDlg();toast("الموافقة اتحفظت — احفظ الحالة");});
+      var signed={id:uid("cons"),version:2,t:t,sig:sm.toDataURL("image/jpeg",0.85),at:Date.now(),nm:signer,
+        fileNo:p.fileNo||"",day:visit.d||today(),lang:english?"en":"ar",title:$("cn-h").textContent,body:$("cn-b").textContent,
+        edu:$("cn-edu").checked,ads:$("cn-ads").checked,eduLabel:eduLabel,adLabel:adLabel};
+      var previous=(visit.cons||[]).map(function(c){
+        return c.t===t&&!c.voidAt?Object.assign({},c,{voidAt:signed.at,replacedBy:signed.id}):c;
+      });
+      visit.cons=previous.concat(signed);
+      touch();renderCare();closeDlg();toast("التوقيع اتضاف للمسودة — احفظ الحالة");});
   });});
-function consImg(c){if(!c)return;var p=SH.p,f=CONS[c.t]||CONS.gen,EN=patLang(p)==="en";if(EN)f=[I18.msg(f[0]),I18.msg(f[1])];
+function consImg(c){if(!c)return;var chart=SH,p=SH.p,snapshot=c.version===2,EN=snapshot?c.lang==="en":patLang(p)==="en";
+  var f=snapshot?[c.title,c.body]:(CONS[c.t]||CONS.gen);
+  if(EN&&!snapshot)f=[I18.msg(f[0]),I18.msg(f[1])];
+  var choice=function(on){return EN?(on?"Yes":"No"):(on?"نعم":"لا");};
+  var statusText=c.voidAt?(EN?"VOID — ":"ملغاة — ")+new Date(c.voidAt).toLocaleString(EN?"en-GB":"ar-EG"):"";
+  var permissions=snapshot?[c.eduLabel+" — "+choice(c.edu),c.adLabel+" — "+choice(c.ads), (EN?"Visit date — ":"تاريخ الزيارة — ")+c.day]:
+    [EN?"Legacy record. Current template, original wording unavailable.":"سجل قديم. النص من القالب الحالي، نص التوقيع الأصلي غير محفوظ."];
+  if(!snapshot&&c.ph)permissions.push(EN?"Legacy combined permission for education or advertising.":"موافقة قديمة مشتركة للتعليم أو الإعلان.");
+  if(statusText)permissions.unshift(statusText);
   $("rx-card-wrap").setAttribute("data-noi18n","");$("rx-card-wrap").innerHTML='<div class="rxc" id="rxc" style="background:#fff;color:#111'+(EN?';direction:ltr':'')+'"><div class="hd"><img alt="" src="'+LOGO_IMG+'"><div><b style="color:#111">'+(EN?"Dr. Karim Elshourbagy":"د. كريم الشوربجي")+'</b><small>DERMATOLOGY · VENEREOLOGY · ANDROLOGY</small></div></div>'+
-    '<div style="color:#111;direction:'+(EN?'ltr;text-align:left':'rtl;text-align:right')+';font-weight:700;font-size:1.1rem;margin:10px 0 4px">'+esc(f[0])+'</div><div class="bd" style="color:#111">'+esc(f[1])+(c.ph?(EN?"\n\nI agree to the use of before/after photos, without revealing my identity, for education or advertising.":"\n\nأوافق على استخدام صور قبل/بعد بدون إظهار الهوية في التعليم أو الإعلان."):"")+'</div>'+
-    '<div class="pt" style="color:#111"><span>'+(EN?"Name: ":"الاسم: ")+esc(c.nm||p.name||"")+'</span><span>'+(EN?"File no.: ":"رقم الملف: ")+esc(p.fileNo||"")+'</span><span>'+(EN?"Date: ":"التاريخ: ")+esc(new Date(c.at).toLocaleString(EN?"en-GB":"ar-EG"))+'</span></div>'+
+    '<div style="color:#111;direction:'+(EN?'ltr;text-align:left':'rtl;text-align:right')+';font-weight:700;font-size:1.1rem;margin:10px 0 4px">'+esc(f[0])+'</div><div class="bd" style="color:#111">'+esc(f[1])+permissions.map(function(x){return '<div>'+esc(x)+'</div>';}).join("")+'</div>'+
+    '<div class="pt" style="color:#111"><span>'+(EN?"Name: ":"الاسم: ")+esc(c.nm||p.name||"")+'</span><span>'+(EN?"File no.: ":"رقم الملف: ")+esc((snapshot?c.fileNo:p.fileNo)||"")+'</span><span>'+(EN?"Date: ":"التاريخ: ")+esc(new Date(c.at).toLocaleString(EN?"en-GB":"ar-EG"))+'</span></div>'+
     '<div style="margin-top:10px">'+(EN?"Patient signature:":"توقيع المريض:")+'<br><img alt="" src="'+esc(c.sig)+'" style="height:90px"></div></div>';
-  loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js").then(function(){return window.html2canvas($("rxc"),{backgroundColor:"#ffffff",scale:2});}).then(function(cv){
+  var card=$("rxc");
+  function stillHere(){return chart===SH&&card===$("rxc")&&!$("v-sheet").hidden;}
+  loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js").then(function(){
+    if(stillHere())return window.html2canvas(card,{backgroundColor:"#ffffff",scale:2});
+  }).then(function(cv){
+    if(!cv||!stillHere())return;
     var url=cv.toDataURL("image/png");
     openDlg('<div class="dh"><div class="main"><h2>الموافقة كصورة</h2></div><button class="btn s ghost" type="button" id="ci-x">✕</button></div><div class="db"><img alt="الموافقة" src="'+url+'" style="width:100%;border-radius:10px"></div><div class="df"><button class="btn p" type="button" id="ci-dl">نزّل الصورة</button></div>',function(){
       $("ci-x").addEventListener("click",closeDlg);
-      $("ci-dl").addEventListener("click",function(){cv.toBlob(function(bl){if(dlNS)saveFile("consent-"+(p.fileNo||"")+"-"+c.t+".png",bl);else toast("التنزيل مش متاح هنا — اضغط مطوّل على الصورة واحفظها",true);},"image/png");});});
+      $("ci-dl").addEventListener("click",function(){cv.toBlob(function(bl){if(dlNS)saveFile("consent-"+((snapshot?c.fileNo:p.fileNo)||"")+"-"+c.t+"-"+c.at+".png",bl);else toast("التنزيل مش متاح هنا — اضغط مطوّل على الصورة واحفظها",true);},"image/png");});});
   }).catch(function(){toast("ماقدرتش أجهز الصورة",true);});}
 
 /* home: check-ins & recalls */
@@ -3653,6 +3696,7 @@ $("st-adj").addEventListener("click",function(){stockDlg("adj");});
 /* ================= PHOTOS ================= */
 var PH_T={before:"قبل",after:"بعد",other:"متابعة",lab:"تحاليل",doc:"تقرير",cons:"إقرار"};
 function renderPhotos(){
+  drawPhotoJobs();
   var blk=$("ph-blk");blk.hidden=!assetsNS;if(!assetsNS)return;
   var ph=(SH.p.photos||[]).slice().sort(function(a,b){return a.d<b.d?1:-1;});
   $("ph-gal").innerHTML=ph.length?ph.map(function(x){return '<figure><a href="'+KRT.blob(x.id)+'" data-bid="'+esc(x.id)+'" target="_blank" rel="noopener"><img loading="lazy" alt="'+esc(PH_T[x.tag]||"")+' '+esc(x.d)+'" data-bid="'+esc(x.id)+'" src="'+KRT.blob(x.id)+'"></a><figcaption><span>'+esc(PH_T[x.tag]||"")+(x.area?" · "+esc(x.area):"")+' · '+esc(fmtD(x.d))+'</span><button class="btn s ghost" type="button" data-phx="'+esc(x.id)+'" style="min-height:22px;padding:0 4px">✕</button></figcaption></figure>';}).join("")
@@ -3660,14 +3704,91 @@ function renderPhotos(){
   qa("[data-phx]",$("ph-gal")).forEach(function(b){arm(b,function(){var id=b.getAttribute("data-phx"),np=clone(patById(SH.p.id));np.photos=(np.photos||[]).filter(function(x){return x.id!==id;});savePatient(np);SH.p.photos=np.photos;renderPhotos();
     try{assetsNS.delete(id).catch(function(){});}catch(e){}},"امسح");});
 }
-$("ph-file").addEventListener("change",async function(e){
-  var files=[].slice.call(e.target.files||[]);e.target.value="";if(!files.length||!assetsNS)return;
-  if(!SH.p.id){$("ph-msg").textContent="احفظ الحالة الأول.";return;}
-  $("ph-msg").textContent="بيرفع "+files.length+" صورة…";var added=[];
-  for(var i=0;i<files.length;i++){try{var r=await assetsNS.upload(files[i]);added.push({id:r.id,d:SH.v.d||today(),tag:$("ph-tag").value,area:$("ph-area").value||"",vid:SH.v.vid||""});}
-    catch(err){$("ph-msg").textContent="صورة ماترفعتش ("+((err&&err.code)||"خطأ")+").";}}
-  if(added.length){var np=clone(patById(SH.p.id));np.photos=(np.photos||[]).concat(added);savePatient(np);SH.p.photos=np.photos;$("ph-msg").textContent="اترفع "+added.length+" ✓";renderPhotos();}
+// Keep retry files in memory only. A job never takes its identity from the currently open chart.
+var photoJobs=new Map();
+function chartKey(owner,id){return owner+"/"+id;}
+function drawPhotoJobs(){
+  var box=$("ph-msg");
+  box.replaceChildren();
+  if(!SH||!SH.p.id)return;
+  var key=chartKey(uidv,SH.p.id),jobs=photoJobs.get(key);
+  if(!jobs||!jobs.length)return;
+  var count=function(state){return jobs.filter(function(j){return j.state===state;}).length;};
+  var title=document.createElement("strong");
+  title.textContent="اتحفظ "+count("saved")+" من "+jobs.length+" · تعذّر "+count("failed")+" · للمراجعة "+count("review");
+  box.appendChild(title);
+  jobs.forEach(function(j){
+    var row=document.createElement("div");
+    row.style.cssText="overflow-wrap:anywhere;margin-top:7px";
+    row.textContent=j.name+" · "+(PH_T[j.meta.tag]||"")+" · "+j.meta.d+" — "+j.message+" ";
+    function action(label,fn){
+      var b=document.createElement("button");
+      b.type="button";b.className="btn s";b.textContent=label;
+      b.onclick=function(){if(SH&&chartKey(uidv,SH.p.id)===key)fn();};row.appendChild(b);
+    }
+    if(j.state==="review"){
+      var pane=document.createElement("div"),img=document.createElement("img");
+      pane.style.cssText="max-height:320px;overflow:auto;background:white";
+      img.src=j.prepared.data;img.alt="معاينة النسخة اللي هتتحفظ";
+      img.style.cssText="width:auto;max-width:100%;height:auto;cursor:zoom-in";
+      img.onclick=function(){img.style.maxWidth=img.style.maxWidth==="none"?"100%":"none";};
+      pane.appendChild(img);row.appendChild(pane);
+      action("واضحة — احفظ النسخة",function(){enqueuePhoto(j,true);});
+    }
+    if(j.state==="failed")action("إعادة المحاولة",function(){enqueuePhoto(j,false);});
+    if(j.state==="failed"||j.state==="review")action("إلغاء",function(){
+      jobs.splice(jobs.indexOf(j),1);drawPhotoJobs();
+    });
+    box.appendChild(row);
+  });
+}
+function showPhotoStatus(j){
+  if(SH&&SH.p.id===j.pid&&uidv===j.owner)drawPhotoJobs();
+}
+var photoChain=Promise.resolve();
+function enqueuePhoto(j,approved){
+  j.state="waiting";j.message="في الانتظار";showPhotoStatus(j);
+  photoChain=photoChain.then(async function(){
+    try{
+      function ready(){return uidv===j.owner&&!!patById(j.pid)&&!(DIRTY.patients||{})[j.pid];}
+      if(!ready())throw {code:"not_ready"};
+      j.state="busy";j.message="جاري التجهيز…";showPhotoStatus(j);
+      if(!j.prepared)j.prepared=await assetsNS.prepare(j.file,j.doc);
+      if(j.doc&&!approved){
+        j.state="review";j.message="راجع وضوح النسخة المضغوطة قبل حفظها. اضغط للتكبير واحتفظ بالأصل منفصلًا.";
+        return;
+      }
+      j.message="جاري الحفظ…";showPhotoStatus(j);
+      await assetsNS.attach(j.owner,j.pid,j.meta,j.prepared,ready);
+      j.state="saved";j.message="اتحفظت ✓";j.file=j.prepared=null;
+      var p=uidv===j.owner&&patById(j.pid);
+      if(!p)return;
+      if(!(p.photos||[]).some(function(x){return x.id===j.meta.id;})){
+        p.photos=(p.photos||[]).concat(j.meta);lset("patients",PAT);
+      }
+      if(SH&&SH.p.id===j.pid){SH.p.photos=p.photos;renderPhotos();}
+    }catch(err){
+      if(j.state==="saved")return;
+      j.state="failed";
+      j.message=({not_ready:"راجع الملف وانتظر مزامنته ثم أعد المحاولة",missing_patient:"الملف غير موجود",missing_visit:"الزيارة غير موجودة",bad_image:"الصورة غير صالحة",too_large:"الصورة كبيرة، اختار صورة أوضح بحجم أصغر"})[err&&err.code]||"تعذّر الحفظ، راجع الاتصال";
+    }finally{showPhotoStatus(j);}
+  });
+}
+$("ph-file").addEventListener("change",function(e){
+  var files=Array.from(e.target.files||[]);e.target.value="";
+  if(!files.length||!assetsNS||!SH)return;
+  var pid=SH.p.id,owner=uidv,tag=$("ph-tag").value;
+  if(!pid||!owner){$("ph-msg").textContent="احفظ الحالة الأول واستنى المزامنة.";return;}
+  if(!assetsNS.attach||!assetsNS.prepare){$("ph-msg").textContent="حدّث الصفحة لتحميل مكوّن الصور الجديد.";return;}
+  var key=chartKey(owner,pid),jobs=(photoJobs.get(key)||[]).filter(function(j){return j.state!=="saved";});
+  photoJobs.set(key,jobs);
+  files.forEach(function(file){
+    var j={file:file,name:file.name,pid:pid,owner:owner,doc:["lab","doc","cons"].includes(tag),
+      meta:{id:uid("ph"),d:SH.v.d||today(),vid:SH.v.vid||"",area:$("ph-area").value||"",tag:tag}};
+    jobs.push(j);enqueuePhoto(j,false);
+  });
 });
+
 
 /* ================= AI SUGGESTIONS ================= */
 var aiCtl=null;

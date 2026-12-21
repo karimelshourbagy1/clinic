@@ -3984,16 +3984,41 @@ var shBusy=false;
 function shCfg(){return{u:String(lget("sheetUrl","")||"").trim(),k:String(lget("sheetKey","")||"")};}
 function shShow(){var c=shCfg();$("bk-sheet").hidden=!(c.u&&c.k)&&!window.KRT;if($("gs-url")&&document.activeElement!==$("gs-url"))$("gs-url").value=c.u;if($("gs-key")&&document.activeElement!==$("gs-key"))$("gs-key").value=c.k;}
 function sheetBooking(r){var o=parseMsg(r.msg||""),ph=(o.phone||String(r.phone||"")).replace(/\D/g,""),p=ph?patByPhone(ph):null;
+  var stx=String(r.status||"").toLowerCase();
   var a={id:uid("ap"),name:o.name||String(r.name||"").trim()||"بدون اسم",phone:ph,pid:p?p.id:"",age:o.age||"",sex:o.sex||"",svc:o.svc||String(r.service||""),co:o.co||"",
-    pref:o.pref!=null&&o.pref!==""?o.pref:(o.d?"":[r.day,r.time].filter(Boolean).join(" ")),clinicId:o.clinicId||"",d:o.d||"",t:o.t||"",st:"req",src:o.src||"web",
+    pref:o.pref!=null&&o.pref!==""?o.pref:(o.d?"":[r.day,r.time].filter(Boolean).join(" ")),clinicId:o.clinicId||"",d:o.d||"",t:o.t||"",st:(stx==="cancelled"||stx==="canceled")?"cancel":"req",src:o.src||"web",
     cAt:Date.parse(r.at)||Date.now(),bk:1,sheetId:String(r.id)};
-  if(o.lang)a.lang=o.lang;a.note=a.svc||a.co||"";return a;}
+  if(o.lang)a.lang=o.lang;
+  if(r.branchId)a.branchId=r.branchId;
+  if(r.pathway)a.pathway=r.pathway;
+  if(r.price)a.price=r.price;
+  if(r.paid&&+String(r.paid).replace(/[^0-9.]/g,"")>0)a.dep=+String(r.paid).replace(/[^0-9.]/g,"");
+  var extra=[];
+  if(r.status)extra.push("حالة الطلب: "+r.status);
+  if(r.price)extra.push("السعر: "+r.price);
+  if(r.paid)extra.push("دفع: "+r.paid);
+  if(r.note)extra.push("ملاحظة: "+r.note);
+  a.note=[a.svc||a.co||""].concat(extra).filter(Boolean).join(" · ");
+  if(r.msg)a.rawMsg=String(r.msg);
+  return a;}
 var fbBusy=false;
+function fbSaved(id){
+  var rec=kArr("appts").filter(function(x){return x.id===id;})[0];
+  if(!rec)return Promise.resolve(false);
+  if(!db||!uidv)return Promise.resolve(false);
+  return db.doc("data/users/"+uidv+"/clinic/appts/"+id).set(clone(strip(rec))).then(function(){clearDirty("appts",id);status();return true;},function(){return false;});
+}
 function pullFb(manual){if(!window.KRT||!KRT.bookings||fbBusy)return;fbBusy=true;
-  KRT.bookings().then(function(rows){var n=0,seen={};APP.forEach(function(x){if(x.sheetId)seen[x.sheetId]=1;});
-    rows.forEach(function(r){var sid="fb:"+r.id;if(!seen[sid]){var a=sheetBooking(r);a.sheetId=sid;saveRec("appts",a);seen[sid]=1;n++;}KRT.doneBooking(r.id);});
-    if(n)toast(n+" حجز جديد من الموقع — في «طلبات جديدة»");else if(manual)toast("مفيش حجوزات جديدة");},
-    function(){if(manual)toast("مقدرش يسحب حجوزات الموقع دلوقتي",true);}).then(function(){fbBusy=false;});}
+  var got=0,kept=0;
+  KRT.bookings().then(function(rows){var seen={};APP.forEach(function(x){if(x.sheetId)seen[x.sheetId]=x.id;});
+    return rows.reduce(function(chain,r){return chain.then(function(){
+      var sid="fb:"+r.id,id=seen[sid];
+      if(!id){var a=sheetBooking(r);a.sheetId=sid;saveRec("appts",a);id=a.id;seen[sid]=id;got++;}
+      return fbSaved(id).then(function(ok){if(ok)KRT.doneBooking(r.id);else kept++;});
+    });},Promise.resolve());}).then(function(){
+    if(got)toast(got+" حجز جديد من الموقع — في «طلبات جديدة»");else if(manual&&!kept)toast("مفيش حجوزات جديدة");
+    if(kept)toast(kept+" حجز متأجل المزامنة — هيتكرر تلقائيًا لما النت يرجع",true);
+  },function(){if(manual)toast("مقدرش يسحب حجوزات الموقع دلوقتي",true);}).then(function(){fbBusy=false;});}
 function pullSheet(manual){pullFb(manual);var c=shCfg();if(!c.u||!c.k||shBusy)return;shBusy=true;
   var st=function(t){if($("gs-st"))$("gs-st").textContent=t;};st("بيسحب…");
   fetch(c.u+(c.u.indexOf("?")>-1?"&":"?")+"key="+encodeURIComponent(c.k)+"&after="+encodeURIComponent(lget("sheetLast","")||""),{redirect:"follow"})

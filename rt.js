@@ -275,7 +275,7 @@
     return fs.collection("bookings").orderBy("at").limit(200).get().then(function (q) {
       return q.docs.map(function (d) {
         var r = d.data() || {}, at = r.at && r.at.toDate ? r.at.toDate().toISOString() : "";
-        return { id: d.id, msg: r.msg || "", name: r.name || "", phone: r.phone || "", branch: r.branch || "", day: r.day || "", time: r.time || "", service: r.service || "", page: r.page || "", at: at };
+        return { id: d.id, msg: r.msg || "", name: r.name || "", phone: r.phone || "", branch: r.branch || "", branchId: r.branchId || "", day: r.day || "", time: r.time || "", service: r.service || "", page: r.page || "", at: at, status: r.status || "", pathway: r.pathway || "", price: r.price || "", paid: r.paid || "", note: r.note || r.clinicNote || "" };
       });
     });
   }

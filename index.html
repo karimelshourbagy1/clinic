@@ -975,7 +975,7 @@ bdi,.bdi{unicode-bidi:isolate}
         <label class="switch" style="font-size:.84rem"><input type="checkbox" id="b-credit"><span>الباقي يتسجل على المريض (قسط)</span></label>
         <div class="tot" id="b-due-row" hidden><span>الباقي عليه</span><b class="num red" id="b-due">0</b></div>
         <div class="tot"><span>صافي جيبك من المكان</span><b class="num gold" id="b-net">0</b></div>
-        <div class="tot"><span>ربحك بعد تمن الماتريال</span><b class="num teal" id="b-profit">0</b></div>
+        <div class="tot"><span>ربحك بعد تمن الماتريال</span><b class="num teal" id="b-profit">0</b></div><div class="m" id="b-breakdown" style="line-height:2;margin-top:2px"></div>
         <div class="m" id="b-note"></div>
         <button class="btn p" id="sh-save2" type="button" style="width:100%">حفظ الحالة</button>
       </div>
@@ -1757,6 +1757,19 @@ function renderBill(){
   $("b-list").textContent=fmt(t.list);$("b-disc").textContent=t.disc?("− "+fmt(t.disc)):"0";$("b-total").textContent=fmt(t.gross);
   $("b-net").textContent=t.daily&&t.net===0?"ضمن ثابت اليوم":fmt(t.net);
   $("b-profit").textContent=fmt(t.profit);
+  var brk=$("b-breakdown");
+  if(brk){
+    if(!c){brk.innerHTML="";}
+    else{
+      var mat=Math.max(0,(+t.net||0)-(+t.profit||0));
+      var ls=["دفع المريض: <b>"+fmt(t.paid)+"</b>","نصيبك من المكان: <b>"+fmt(t.net)+"</b>"];
+      if(mat>0)ls.push("ماتريال عليك: <b>"+fmt(mat)+"</b>");
+      ls.push("صافي ربحك: <b>"+fmt(t.profit)+"</b>");
+      if(t.gross>0&&t.net===0&&!t.daily)ls.push('<span style="color:var(--red)">⚠️ نسبة المركز مش متظبطة (0%) — ظبطها من الإعدادات ← الأماكن</span>');
+      if(t.daily)ls.push("الحساب بالثابت بالساعة لليوم");
+      brk.innerHTML=ls.join(" · ");
+    }
+  }
   $("b-note").textContent=c?(c.note||""):"اختار المكان عشان يتحسب صافيك.";
   $("mb-total").textContent=fmt(t.paid);$("mb-net").textContent=fmt(t.net);
   $("b-due-row").hidden=!SH.v.credit;$("b-due").textContent=fmt(t.due);

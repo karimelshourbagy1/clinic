@@ -1440,7 +1440,7 @@ function packSessions(p){return (p.items||[]).reduce(function(a,x){return a+(+x.
 function itemsTotals(items,c,paidIn,credit){
   var gross=0,list=0,raw=0;
   items.forEach(function(it){gross+=(+it.price||0);list+=(+it.listPrice||+it.price||0);if(!it.course)raw+=(+it.mat||0);});
-  var paid=(paidIn===""||paidIn==null)?(credit?0:gross):(+paidIn||0);if(!credit&&!paid)paid=gross;
+  var paid=(paidIn===""||paidIn==null)?(credit?0:gross):(+paidIn||0);if(!credit&&!paid&&paidIn!==""&&paidIn!=null&&+paidIn!==0)paid=gross;
   var due=credit?Math.max(0,gross-paid):0,f=credit?1:(gross>0?paid/gross:1),net=0,daily=false,matOnMe=0;
   items.forEach(function(it){if(it.course)return;var r=payout(c,it.k||"p",(+it.price||0)*f,(+it.mat||0),it.cc);if(r.daily)daily=true;net+=r.doc||0;matOnMe+=r.matOnMe||0;});
   return{gross:gross,list:list,disc:Math.max(0,list-gross),paid:paid,due:due,raw:raw,net:net,profit:net-matOnMe,daily:daily,unknown:!c};
@@ -1758,7 +1758,7 @@ function renderBill(){
       var ls=["دفع المريض: <b>"+fmt(t.paid)+"</b>","نصيبك من المكان: <b>"+fmt(t.net)+"</b>"];
       if(mat>0)ls.push("ماتريال عليك: <b>"+fmt(mat)+"</b>");
       ls.push("صافي ربحك: <b>"+fmt(t.profit)+"</b>");
-      if(t.gross>0&&t.net===0&&!t.daily)ls.push('<span style="color:var(--red)">⚠️ نسبة المركز مش متظبطة (0%) — ظبطها من الإعدادات ← الأماكن</span>');
+      if(t.gross>0&&t.paid>0&&t.net===0&&!t.daily)ls.push('<span style="color:var(--red)">⚠️ نسبة المركز مش متظبطة (0%) — ظبطها من الإعدادات ← الأماكن</span>');
       if(t.daily)ls.push("الحساب بالثابت بالساعة لليوم");
       brk.innerHTML=ls.join(" · ");
     }
@@ -2009,15 +2009,16 @@ function renderHist(){
 }
 
 /* save */
-function visitHasContent(v){return (v.ses&&v.ses.type)||(v.items&&v.items.length)||v.prog||v.pdx||v.ddx||v.plan||v.note||v.next||(v.cons&&v.cons.length);}
+function visitHasContent(v){return (v.ses&&v.ses.type)||(v.items&&v.items.length)||v.prog||v.pdx||v.ddx||v.plan||v.note||v.next||(v.cons&&v.cons.length)||((v.exam||"").trim())||(v.inv&&v.inv.length)||((v.invx||"").trim())||(+v.wt||0)||(String(v.imp||"")!=="");}
 function saveSheet(){
   var p=SH.p,v=SH.v;
   p.nameEn=(p.nameEn||"").trim();p.name=(p.name||"").trim()||p.nameEn;
   if(!p.name){$("p-name-en").focus();$("sh-msg").textContent="اكتب اسم المريض الأول.";return;}
   var real=p.id?patById(p.id):null;
   var np=real?clone(real):{id:uid("pt"),visits:[],createdAt:Date.now()};
-  ["fileNo","name","nameEn","phone","age","sex","fitz","complaint","history","hpi","notes","dm","htn","flags","src","dob","job","addr","allergy","meds","skin","skincare","ref","refId"].forEach(function(k){if(p[k]!==undefined)np[k]=p[k];});
+  ["fileNo","name","nameEn","phone","age","sex","fitz","complaint","history","hpi","notes","dm","htn","flags","src","dob","job","addr","allergy","meds","skin","skincare","ref","refId","lang"].forEach(function(k){if(p[k]!==undefined)np[k]=p[k];});
   if(!np.fileNo)np.fileNo=nextFile();
+  var savedV=false;
   if(visitHasContent(v)){
     var t=itemsTotals(v.items,clinic(v.clinicId),v.paid,v.credit);
     var nv={vid:v.vid||uid("v"),d:v.d||today(),clinicId:v.clinicId||"",items:clone(v.items),disc10:!!v.disc10,paid:(v.paid===""||v.paid==null)?(v.credit?0:""):(+v.paid||0),credit:!!v.credit,next:v.next||"",ddx:(v.ddx||"").trim(),pdx:(v.pdx||"").trim(),plan:(v.plan||"").trim(),note:(v.note||"").trim(),cons:(v.cons||[]).slice(),ck:v.ck||{},prog:v.prog||null,exam:(v.exam||"").trim(),imp:v.imp||"",rate:+v.rate||0,inv:(v.inv||[]).slice(),invx:(v.invx||"").trim(),pm:v.pm||"كاش",wt:+v.wt||0,ses:(v.ses&&v.ses.type)?clone(v.ses):null};
@@ -2026,7 +2027,7 @@ function saveSheet(){
     var ov0=(np.visits||[]).filter(function(x){return x.vid===nv.vid;})[0];nv.invn=(ov0&&ov0.invn)||v.invn||(t.gross>0?nextInv():0);if(nv.invn)SH.v.invn=nv.invn;
     var oldV=(np.visits||[]).filter(function(x){return x.vid===nv.vid;})[0];if(oldV){var ot=visitTotals(oldV),nt=visitTotals(nv);if(Math.round(ot.gross)!==Math.round(nt.gross)||Math.round(ot.paid)!==Math.round(nt.paid))logAct("edit","patients","عدّلت حساب زيارة "+np.name+" ("+(nv.d||"")+"): من "+fmt(ot.gross)+" لـ "+fmt(nt.gross));}
     np.visits=(np.visits||[]).filter(function(x){return x.vid!==nv.vid;}).concat([nv]);
-    SH.v.vid=nv.vid;
+    SH.v.vid=nv.vid;savedV=true;
   }
   if(v.clinicId)lset("lastClinic",v.clinicId);
   var vc=clinic(v.clinicId);
@@ -2036,7 +2037,7 @@ function saveSheet(){
     saveDay({id:uid("dy"),d:v.d||today(),clinicId:vc.id,hours:hrs,auto:1});toast("اتسجل يوم "+vc.name+" ("+fmt2(hrs)+" ساعة) — تقدر تعدّله من الفلوس");}
   if(np.photos===undefined&&p.photos)np.photos=p.photos;
   savePatient(np);
-  if(v.apid){var ap=APP.filter(function(a){return a.id===v.apid;})[0];if(ap&&(ap.st!=="done"||ap.pid!==np.id)){var na=clone(ap);na.st="done";na.pid=np.id;na.vid=SH.v.vid;saveRec("appts",na);}}
+  if(v.apid&&savedV){var ap=APP.filter(function(a){return a.id===v.apid;})[0];if(ap&&(ap.st!=="done"||ap.pid!==np.id)){var na=clone(ap);na.st="done";na.pid=np.id;na.vid=SH.v.vid;saveRec("appts",na);}}
   SH.p=clone(np);SH.pid=np.id;SH.dirty=false;renderAcct();renderCourses();renderAlert();$("ph-blk").hidden=!assetsNS;
   $("sh-title").textContent=np.name;$("sh-del").hidden=false;
   $("sh-meta").textContent=[np.fileNo,(np.visits||[]).length+" زيارة"].join(" · ");

@@ -1193,6 +1193,18 @@ bdi,.bdi{unicode-bidi:isolate}
     <textarea id="bk" rows="5" style="margin-top:10px" hidden></textarea>
     <div class="m" id="bk-msg" style="margin-top:6px"></div>
   </div>
+  <div class="sec-h"><h2>نسخة سحابية مشفرة</h2></div>
+  <div class="card pad">
+    <p class="m" id="cb-status" style="margin:0 0 10px">لسه متفعّلة.</p>
+    <div class="row"><button class="btn s" id="cb-now" type="button">نسخة سحابية الآن</button><button class="btn s" id="cb-restore" type="button">استرجاع من السحابة</button><button class="btn s ghost" id="cb-key" type="button">اعرض مفتاح الاسترجاع</button></div>
+    <label class="switch" style="margin-top:8px;font-size:.84rem"><input type="checkbox" id="cb-auto"><span>نسخ تلقائي كل 15 دقيقة (وانت أونلاين)</span></label>
+    <div class="m" id="cb-msg" style="margin-top:6px"></div>
+  </div>
+  <div class="sec-h"><h2>وضع الاستخدام</h2></div>
+  <div class="card pad" id="role-card">
+    <p class="m" style="margin:0 0 8px">لإخفاء الشاشات الحساسة لو حد تاني بيستخدم الجهاز. ده مش بديل عن تسجيل دخول منفصل — اللي عنده الجهاز والحساب بيشوف كل حاجة.</p>
+    <div class="row"><select id="role-sel" style="width:auto"></select><span class="m" id="role-msg"></span></div>
+  </div>
 </section>
 </main>
 </div>
@@ -3025,15 +3037,57 @@ async function rxCanvas(light){
   var H=Math.max(1900,layout(false));cv.height=H;x=cv.getContext("2d");layout(true);
   return cv;}
 function fmtD(d){if(!d)return "";var p=String(d).split("-");return p.length===3?(+p[2])+"/"+(+p[1])+"/"+p[0]:d;}
+/* ---- A4 PDF export (image pages, no dependencies) ---- */
+function krtJpegBytes(u){var s=atob(String(u).split(",")[1]||""),b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
+function krtPdfBuild(pages){
+  var enc=function(s){return new TextEncoder().encode(s);};
+  var parts=[],off=[],len=0;
+  function push(b){parts.push(b);len+=b.length;}
+  function obj(n,body){off[n]=len;push(enc(n+" 0 obj\n"+body+"\nendobj\n"));}
+  push(enc("%PDF-1.4\n"));
+  var n=pages.length,content0=3+2*n;
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids ["+pages.map(function(_,i){return (3+2*i)+" 0 R";}).join(" ")+"] /Count "+n+" >>");
+  pages.forEach(function(p,i){
+    var po=3+2*i,io=po+1,co=content0+i;
+    obj(po,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 "+p.w+" "+p.h+"] /Resources << /XObject << /Im"+(i+1)+" "+io+" 0 R >> >> /Contents "+co+" 0 R >>");
+    off[io]=len;
+    push(enc(io+" 0 obj\n<< /Type /XObject /Subtype /Image /Width "+p.iw+" /Height "+p.ih+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+p.jpeg.length+" >>\nstream\n"));
+    push(p.jpeg);
+    push(enc("\nendstream\nendobj\n"));
+    var cs="q\n"+p.w+" 0 0 "+p.h+" 0 0 cm\n/Im"+(i+1)+" Do\nQ\n";
+    obj(co,"<< /Length "+cs.length+" >>\nstream\n"+cs+"endstream");
+  });
+  var size=content0+n,xref=len;
+  var x="xref\n0 "+size+"\n0000000000 65535 f \n";
+  for(var i=1;i<size;i++)x+=String(off[i]).padStart(10,"0")+" 00000 n \n";
+  x+="trailer\n<< /Size "+size+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n";
+  push(enc(x));
+  var out=new Uint8Array(len),pos=0;
+  parts.forEach(function(p){out.set(p,pos);pos+=p.length;});
+  return out;
+}
+function krtPdfFromCanvas(cv){
+  var A4W=595.28,A4H=841.89,pageW=1240,pageH=Math.round(pageW*A4H/A4W),pages=[];
+  for(var y=0;y<cv.height;y+=pageH){
+    var h=Math.min(pageH,cv.height-y);
+    var c=document.createElement("canvas");c.width=pageW;c.height=pageH;
+    var x=c.getContext("2d");x.fillStyle="#FFFFFF";x.fillRect(0,0,pageW,pageH);
+    x.drawImage(cv,0,y,cv.width,h,0,0,pageW,h*pageW/cv.width);
+    pages.push({jpeg:krtJpegBytes(c.toDataURL("image/jpeg",0.92)),w:A4W,h:A4H,iw:pageW,ih:pageH});
+  }
+  return krtPdfBuild(pages);
+}
 function rxImage(light){var p=SH.p,v=SH.v,b=$("sh-rximg");b.disabled=true;b.textContent="بيجهز…";
   rxCanvas(light).then(function(cv){var url=cv.toDataURL("image/png");
     openDlg('<div class="dh"><div class="main"><h2>الروشتة كصورة</h2><div class="m">ابعتها للمريض على الواتساب أو نزّلها واطبعها.</div></div><button class="btn s ghost" type="button" id="ri-x">✕</button></div>'+
       '<div class="db"><div class="seg" id="ri-th"><button type="button" data-v="d" aria-pressed="'+!light+'">غامق</button><button type="button" data-v="l" aria-pressed="'+!!light+'">أبيض للطباعة</button></div><img alt="الروشتة" src="'+url+'" style="width:100%;border-radius:10px;border:1px solid var(--line)"></div>'+
-      '<div class="df"><button class="btn p" type="button" id="ri-dl">نزّل الصورة</button>'+(waLink(p.phone,"")?'<a class="btn" id="ri-wa" href="'+esc(waLink(p.phone,rxMsg()))+'" target="_blank" rel="noopener">'+(isMob()&&navigator.canShare?"ابعتها للمريض":"انسخ الصورة وافتح الشات")+'</a>':'')+'</div>',function(){
+      '<div class="df"><button class="btn" type="button" id="ri-pdf">نزّل PDF للطباعة</button><button class="btn p" type="button" id="ri-dl">نزّل الصورة</button>'+(waLink(p.phone,"")?'<a class="btn" id="ri-wa" href="'+esc(waLink(p.phone,rxMsg()))+'" target="_blank" rel="noopener">'+(isMob()&&navigator.canShare?"ابعتها للمريض":"انسخ الصورة وافتح الشات")+'</a>':'')+'</div>',function(){
       $("ri-x").addEventListener("click",closeDlg);
       $("ri-th").addEventListener("click",function(e){var t=e.target.closest("button");if(!t)return;closeDlg();rxImage(t.getAttribute("data-v")==="l");});
       if($("ri-wa"))$("ri-wa").addEventListener("click",function(e){var bp=new Promise(function(r){cv.toBlob(r,"image/png");});if(isMob()&&navigator.canShare){e.preventDefault();shareRx(bp,$("ri-wa").href);}else copyRx(bp);});
-      $("ri-dl").addEventListener("click",function(){cv.toBlob(function(bl){if(dlNS)saveFile("rx-"+(p.fileNo||"")+"-"+(v.d||today())+".png",bl);else toast("التنزيل مش متاح هنا — اضغط مطوّل على الصورة واحفظها",true);},"image/png");});});
+      $("ri-dl").addEventListener("click",function(){cv.toBlob(function(bl){if(dlNS)saveFile("rx-"+(p.fileNo||"")+"-"+(v.d||today())+".png",bl);else toast("التنزيل مش متاح هنا — اضغط مطوّل على الصورة واحفظها",true);},"image/png");});
+      $("ri-pdf").addEventListener("click",function(){try{if(dlNS)saveFile("rx-"+(p.fileNo||"")+"-"+(v.d||today())+".pdf",new Blob([krtPdfFromCanvas(cv)],{type:"application/pdf"}));else toast("التنزيل مش متاح هنا",true);}catch(e){toast("ماقدرتش أجهز الـ PDF",true);}});});
   }).catch(function(){toast("ماقدرتش أجهز الصورة — جرّب تاني",true);}).then(function(){b.disabled=false;b.textContent="روشتة كصورة";});}
 
 /* ================= SEND Rx: image + education + rating in one go ================= */
@@ -4589,6 +4643,113 @@ function snapInfo(){snapLatest().then(function(s){var e=$("snap-info");if(!e)ret
 setTimeout(function(){snapTake();},5000);
 setInterval(function(){snapTake();},21600000);
 setTimeout(snapInfo,6000);
+/* ===== encrypted cloud backup (Firestore + AES-GCM) ===== */
+var CB={busy:false};
+function cbB64(buf){var b=new Uint8Array(buf),s="";for(var i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s);}
+function cbUnb64(str){var bin=atob(str),b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b;}
+function cbKeyB64(){var k=lget("cbKey","");if(!k){k=cbB64(crypto.getRandomValues(new Uint8Array(32)));lset("cbKey",k);}return k;}
+function cbImport(k){return crypto.subtle.importKey("raw",cbUnb64(k),{name:"AES-GCM"},false,["encrypt","decrypt"]);}
+function cbEnc(keyB64,text){var iv=crypto.getRandomValues(new Uint8Array(12));return cbImport(keyB64).then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(text));}).then(function(ct){return {iv:cbB64(iv),data:cbB64(ct)};});}
+function cbDec(keyB64,ivB64,dataB64){return cbImport(keyB64).then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:cbUnb64(ivB64)},k,cbUnb64(dataB64));}).then(function(pt){return new TextDecoder().decode(pt);});}
+function cbChunks(str,n){var a=[];for(var i=0;i<str.length;i+=n)a.push(str.slice(i,i+n));return a;}
+function cbPayload(){var items={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(K)===0)items[k]=localStorage.getItem(k);}return JSON.stringify({v:1,at:Date.now(),items:items});}
+function cbHash(text){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)).then(cbB64);}
+function cbPath(s){return "data/users/"+uidv+"/clinic/_cloudbackup/"+s;}
+function cbSetStatus(t,bad){var e=$("cb-status");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"";}}
+function cbMsg(t,bad){var e=$("cb-msg");if(e){e.textContent=t;e.style.color=bad?"var(--red)":"";}}
+function cbBackup(manual){
+  if(CB.busy)return Promise.resolve(false);
+  if(!db||!uidv||!navigator.onLine){if(manual)cbMsg("محتاج تكون أونلاين ومسجل دخول",true);return Promise.resolve(false);}
+  CB.busy=true;var key=cbKeyB64(),text=cbPayload();
+  return cbHash(text).then(function(hash){
+    if(!manual&&hash===lget("cbHash","")){CB.busy=false;return false;}
+    return cbEnc(key,text).then(function(enc){
+      var chunks=cbChunks(enc.data,600000),slot=(lget("cbSlot",0)+1)%3,at=Date.now();
+      return Promise.all(chunks.map(function(ch,i){return db.doc(cbPath("chunks/"+slot+"-"+i)).set({i:i,d:ch,at:at});})).then(function(){
+        return db.doc(cbPath("manifest")).set({v:1,at:at,slot:slot,chunks:chunks.length,bytes:enc.data.length,iv:enc.iv,hash:hash,device:navigator.userAgent.slice(0,80)});
+      }).then(function(){lset("cbSlot",slot);lset("cbHash",hash);lset("cbLast",at);cbSetStatus("آخر نسخة سحابية: "+new Date(at).toLocaleString("en-GB"));cbMsg("تم ✓ "+chunks.length+" جزء",false);return true;});
+    });
+  }).catch(function(e){cbMsg("فشلت النسخة السحابية ("+((e&&e.code)||"خطأ")+")",true);return false;}).then(function(r){CB.busy=false;return r;});
+}
+function cbRestore(){
+  if(!db||!uidv){toast("محتاج تكون أونلاين ومسجل دخول",true);return;}
+  var key=lget("cbKey","");
+  if(!key){try{key=prompt("الصق مفتاح الاسترجاع:");}catch(e){key="";}if(!key)return;key=key.replace(/\s+/g,"").trim();}
+  if(!confirm("استرجاع آخر نسخة سحابية؟ أي تغييرات بعدها هتضيع."))return;
+  cbMsg("بيجيب النسخة…");
+  db.doc(cbPath("manifest")).get().then(function(s){
+    if(!s.exists)throw new Error("مفيش نسخة سحابية");
+    var m=s.data()||{},jobs=[];
+    for(var i=0;i<(m.chunks||0);i++)jobs.push(db.doc(cbPath("chunks/"+m.slot+"-"+i)).get());
+    return Promise.all(jobs).then(function(docs){
+      var data=docs.map(function(d){return ((d.data()||{}).d||"");}).join("");
+      if(!data)throw new Error("النسخة ناقصة");
+      return cbDec(key,m.iv,data);
+    }).then(function(txt){
+      var obj=JSON.parse(txt),items=(obj&&obj.items)||{};
+      if(!Object.keys(items).length)throw new Error("النسخة فاضية");
+      snapTake();
+      Object.keys(localStorage).filter(function(k){return k.indexOf(K)===0;}).forEach(function(k){localStorage.removeItem(k);});
+      Object.keys(items).forEach(function(k){try{localStorage.setItem(k,items[k]);}catch(e){}});
+      lset("cbKey",key);
+      cbMsg("تم الاسترجاع ✓ — بيعيد التحميل…");
+      setTimeout(function(){location.reload();},600);
+    });
+  }).catch(function(e){cbMsg("ماقدرتش أسترجع ("+((e&&e.message)||e)+")",true);});
+}
+$("cb-now").addEventListener("click",function(){cbBackup(true);});
+$("cb-restore").addEventListener("click",cbRestore);
+$("cb-key").addEventListener("click",function(){
+  var k=cbKeyB64();
+  openDlg('<div class="dh"><div class="main"><h2>مفتاح استرجاع النسخة السحابية</h2><div class="m">احفظه في مكان آمن. من غيره مش هتقدر تفتح النسخة على جهاز تاني.</div></div><button class="btn s ghost" type="button" id="ck-x">✕</button></div><div class="db"><div class="ltr" style="font-family:monospace;word-break:break-all;user-select:all;padding:10px;border:1px solid var(--line);border-radius:8px">'+esc(k)+'</div></div><div class="df"><button class="btn p" type="button" id="ck-cp">انسخ</button></div>',function(){
+    $("ck-x").addEventListener("click",closeDlg);
+    $("ck-cp").addEventListener("click",function(){navigator.clipboard.writeText(k).then(function(){toast("اتنسخ");},function(){toast("انسخه يدوي",true);});});
+  });
+});
+$("cb-auto").checked=!!lget("cbAuto",false);
+$("cb-auto").addEventListener("change",function(){lset("cbAuto",!!this.checked);cbMsg(this.checked?"النسخ التلقائي اتفعّل":"اتوقف");});
+setInterval(function(){if(lget("cbAuto",false))cbBackup(false);},900000);
+if(lget("cbAuto",false))setTimeout(function(){cbBackup(false);},90000);
+if(lget("cbLast",0))cbSetStatus("آخر نسخة سحابية: "+new Date(lget("cbLast",0)).toLocaleString("en-GB"));
+
+/* ===== staff usage modes ===== */
+var ROLES={owner:{l:"الطبيب (كامل)",allow:null},reception:{l:"الاستقبال",allow:["t-home","t-book","t-appts","t-cases"]},laser:{l:"الليزر",allow:["t-home","t-appts","t-cases","t-laser"]},accountant:{l:"المحاسبة",allow:["t-home","t-money","t-price","t-stock"]}};
+function roleAllowed(role,tab){var r=ROLES[role]||ROLES.owner;return !r.allow||r.allow.indexOf(tab)>-1;}
+function roleId(){return lget("role","owner");}
+function setRole(id){lset("role",id);applyRole();}
+function applyRole(){
+  var id=roleId(),r=ROLES[id]||ROLES.owner;
+  TABS.forEach(function(t){$(t).hidden=!roleAllowed(id,t);});
+  var sel=document.querySelector('.tabs [aria-selected="true"]');
+  if(sel&&sel.hidden){var first=TABS.filter(function(t){return !$(t).hidden;})[0];if(first)$(first).click();}
+  var bar=$("role-bar");
+  if(bar){bar.hidden=id==="owner";var n=bar.querySelector("b");if(n)n.textContent="وضع "+r.l;}
+  if($("role-sel"))$("role-sel").value=id;
+  if($("role-msg"))$("role-msg").textContent=id==="owner"?"":"الشاشات الحساسة مخفية. للرجوع: زرار تحت أو الـ PIN.";
+}
+function roleBar(){
+  var b=document.createElement("div");b.id="role-bar";b.hidden=true;
+  b.innerHTML='<b></b><button class="btn s" type="button" id="role-exit">رجوع لوضع الطبيب</button>';
+  document.body.appendChild(b);
+  $("role-exit").addEventListener("click",function(){
+    if(!SET.pinH){setRole("owner");return;}
+    openDlg('<div class="dh"><div class="main"><h2>رجوع لوضع الطبيب</h2><div class="m">اكتب الرقم السري.</div></div><button class="btn s ghost" type="button" id="rl-x">✕</button></div><div class="db"><input id="rl-pin" type="password" inputmode="numeric" autocomplete="off"><div class="m" id="rl-e"></div></div><div class="df"><button class="btn p" type="button" id="rl-ok">دخول</button></div>',function(){
+      $("rl-x").addEventListener("click",closeDlg);
+      $("rl-ok").addEventListener("click",function(){lkCheck($("rl-pin").value).then(function(ok){if(ok){closeDlg();setRole("owner");}else{$("rl-e").textContent="الرقم غلط";}});});
+    });
+  });
+  var sel=$("role-sel");
+  if(sel){
+    sel.innerHTML=Object.keys(ROLES).map(function(k){return '<option value="'+k+'">'+ROLES[k].l+'</option>';}).join("");
+    sel.value=roleId();
+    sel.addEventListener("change",function(){
+      if(sel.value==="owner"&&SET.pinH){sel.value=roleId();$("role-exit").click();}
+      else setRole(sel.value);
+    });
+  }
+  applyRole();
+}
+roleBar();
 window.addEventListener("beforeunload",function(e){try{
   var n=0;KINDS.forEach(function(k){n+=Object.keys(DIRTY[k]||{}).length;});
   if(n||(typeof SH!=="undefined"&&SH&&SH.dirty)){e.preventDefault();e.returnValue="";}}catch(_){}});
@@ -4656,6 +4817,7 @@ $("bk-snap").addEventListener("click",function(){
 #v-sheet .blk.closed > *:not(.blk-h){display:none!important}
 #v-sheet .blk.closed .blk-h.tog-h .tog-i{transform:rotate(-90deg)}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#role-bar{position:fixed;inset-inline-start:12px;bottom:12px;z-index:70;display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:99px;background:var(--surface);border:1px solid var(--gold);box-shadow:var(--shadow);font-size:.8rem}
 </style>
 <script>(function(){
   var def = {0:true,1:true,2:true,3:false,4:false};

@@ -4439,31 +4439,52 @@ var CT_DEF={
   c:function(v){var u=+v.vial||0,m=+v.sal||0,lines=[];if(!u||!m)return {big:"—",sub:"اكتب الفيال والمحلول",flags:[],ok:true,lines:[],src:""};
    var per=u/m;lines.push("كل 0.1 mL = "+(per/10).toFixed(1)+" وحدة");lines.push("كل شَرطة في سرنجة إنسولين 100 = "+(per/100).toFixed(2)+" وحدة");
    if(+v.want){var ml=+v.want/per;lines.push(v.want+" وحدة = "+ml.toFixed(2)+" mL = "+Math.round(ml*100)+" شَرطة إنسولين");}
-   return {big:per.toFixed(0)+" U/mL",sub:"التركيز",flags:[],ok:true,lines:lines,src:"حسبة رياضية بس. الجرعات والمواضع قرارك."};}}
+   return {big:per.toFixed(0)+" U/mL",sub:"التركيز",flags:[],ok:true,lines:lines,src:"حسبة رياضية بس. الجرعات والمواضع قرارك."};}},
+ dil:{g:"aes",t:"تخفيف الفيلر والبيوتوتين",f:[["prod","المنتج","", "opt",["Sculptra","Radiesse","Olidia","Botox"]],["vial","الفيال","(فاضي = الافتراضي)"],["dil","المخفف","mL (فاضي = الافتراضي)"],["want","الجرعة المطلوبة","اختياري"]],
+  c:function(v){var en=UILANG==="en",p=DIL[String(v.prod||"Sculptra").toLowerCase()]||DIL.sculptra,vial=(v.vial!==""&&v.vial!=null)?+v.vial:p.vial,dil=(v.dil!==""&&v.dil!=null)?+v.dil:p.dil,lines=[],fl=[];
+   if(!vial||!dil)return {big:"—",sub:en?"Enter vial and diluent":(p.n==="Olidia"?"اكتب وزن فيال Olidia من العلبة":"اكتب الفيال والمخفف"),flags:[],ok:true,lines:[en?"Check the product package insert before use.":"راجع نشرة المنتج قبل الاستخدام."],src:""};
+   var conc=vial/dil,total=vial+dil;
+   if(p.u==="mL"){lines.push((en?"Total volume: ":"الحجم الكلي: ")+total.toFixed(2)+" mL · 1:"+(dil/vial).toFixed(1));}
+   else{lines.push((en?"Concentration: ":"التركيز: ")+conc.toFixed(2)+" "+p.u+"/mL");lines.push((en?"Each 0.1 mL = ":"كل 0.1 mL = ")+(conc/10).toFixed(2)+" "+p.u);if(+v.want)lines.push((en?"Requested ":"المطلوب ")+v.want+" "+p.u+" = "+(+v.want/conc).toFixed(2)+" mL");}
+   lines.push((en?"Reference: ":"مرجع ")+p.ref);lines.push((en?"Technique: ":"فنيًا: ")+p.tech);
+   return {big:p.u==="mL"?("1:"+(dil/vial).toFixed(1)+" · "+total.toFixed(1)+" mL"):(conc.toFixed(2)+" "+p.u+"/mL"),sub:p.n+(en?" dilution":" — التخفيف"),flags:fl,ok:true,lines:lines,src:en?"Educational calculator only. Verify against the manufacturer IFU and your clinical judgment.":"حاسبة استرشادية فقط. راجع نشرة الشركة وحكمك الإكلينيكي."};}}
 };
 var CT_G={andro:"ذكورة وعقم",derm:"جلدية",aes:"تجميل"};
+var CT_G_EN={andro:"Andrology & fertility",derm:"Dermatology",aes:"Aesthetics"};
+var CT_EN={semen:"Semen analysis",horm:"Hormones",testis:"Testicular volume",duplex:"Scrotal duplex",iief:"IIEF-5",iso:"Cumulative isotretinoin",pasi:"PASI",salt:"SALT",masi:"mMASI",botox:"Botox dilution",dil:"Filler & botulinum dilution"};
+var CT_LBL_EN={"يمين":"Right","شمال":"Left","طول":"Length","عرض":"Width","سُمك":"Thickness","قشور":"Scaling","احمرار":"Erythema","المساحة":"Area","الناحية الشمال":"Left side","الناحية اليمين":"Right side","قطر الوريد (راحة)":"Vein diameter (rest)","قطر الوريد (Valsalva)":"Vein diameter (Valsalva)","مدة الارتجاع":"Reflux duration","حجم الخصية":"Testicular volume","الوزن":"Weight","الجرعة اليومية":"Daily dose","بدأ من":"Started on","أو عدد الأيام":"Or number of days","جرعات سابقة":"Previous doses","الراس والرقبة":"Head & neck","الدراعات":"Upper limbs","الجذع":"Trunk","الرجلين":"Lower limbs","الفروة من فوق":"Scalp (top)","الجنب اليمين":"Right side","الجنب الشمال":"Left side","من ورا":"Back","الجبهة":"Forehead","الخد اليمين":"Right cheek","الخد الشمال":"Left cheek","الدقن":"Chin","الغمقان":"Darkness","الفيال":"Vial","المحلول":"Diluent","الوحدات المطلوبة":"Desired units","M (فاضي = يتحسب)":"M (blank = calculated)","mg (اختياري)":"mg (optional)","ثانية":"sec","يوم":"days","وحدة":"units","المنتج":"Product","المخفف":"Diluent","الجرعة المطلوبة":"Requested dose","(فاضي = الافتراضي)":"(blank = default)","mL (فاضي = الافتراضي)":"mL (blank = default)","اختياري":"optional","(1 = تقريباً مفيش، 5 = دايماً)":"(1 = almost none, 5 = always)","احفظ في ملف المريض":"Save to patient file","امسح":"Clear","اختار مريض عشان تحفظ":"Select a patient to save","القراءات اللي فاتت":"Previous readings","التاريخ":"Date","النتيجة":"Result","لسه مفيش قراءات محفوظة للمريض ده.":"No saved readings for this patient yet.","تمسح القراءة دي؟":"Delete this reading?","اكتب القيم الأول":"Enter values first","% وقوع":"% affected"};
+CT_Q5.forEach(function(q,i){CT_LBL_EN[q[1]]=["Confidence to get and keep an erection","Erection sufficient for penetration","Maintains erection after penetration","Maintains to completion","Intercourse satisfactory"][i];});
+var DIL={
+ sculptra:{n:"Sculptra",u:"mg",vial:367.5,dil:6,ref:"5 mL sterile water + 1 mL lidocaine 2% is common; the manufacturer label says 5 mL and at least 2 h hydration.",tech:"Deep dermis/subcutis, even distribution, massage 5 min x 5/day for 5 days. Verify against the IFU."},
+ radiesse:{n:"Radiesse",u:"mL",vial:1.5,dil:1.5,ref:"Face 1:1 = 1.5 mL + 1.5 mL lidocaine 1%; hyperdilute 1:2 = +3 mL, 1:4 = +6 mL.",tech:"27G/25G or cannula for cheeks and hands, light massage, not for lips. Body uses higher dilution."},
+ olidia:{n:"Olidia",u:"mg",vial:0,dil:5,ref:"Enter the vial weight from the box - I am not certain of it. Follow the manufacturer IFU.",tech:"PLLA: deep injection, massage, avoid nodules. Use within the shelf life stated after reconstitution (commonly 72 h)."},
+ botox:{n:"Botox",u:"U",vial:100,dil:2.5,ref:"100 U + 2.5 mL = 4 U per 0.1 mL (common).",tech:"Use a U-100 insulin syringe and count the ticks. Doses and sites are your decision."}
+};
+function ctT(k){var d=CT_DEF[k]||{};return UILANG==="en"?(CT_EN[k]||d.t):d.t;}
+function ctG(g){return UILANG==="en"?(CT_G_EN[g]||CT_G[g]):CT_G[g];}
+function ctLbl(x){return UILANG==="en"?(CT_LBL_EN[x]!=null?CT_LBL_EN[x]:x):x;}
 function ctPat(){return CT.pid?patById(CT.pid):null;}
 function ctVals(){var v={};CT_DEF[CT.k].f.forEach(function(f){var e=$("ct-"+f[0]);if(e)v[f[0]]=e.value;});return v;}
 function ctRender(){var d=CT_DEF[CT.k],p=ctPat();
   $("ct-pat").innerHTML=p?'👤 <b>'+esc(p.name||"")+'</b>'+(p.fileNo?' · '+esc(p.fileNo):''):'';
-  $("ct-tabs").innerHTML=Object.keys(CT_G).map(function(g){return '<div class="ct-g"><h3>'+CT_G[g]+'</h3><div class="chips">'+Object.keys(CT_DEF).filter(function(k){return CT_DEF[k].g===g;}).map(function(k){return '<button type="button" data-k="'+k+'" aria-pressed="'+(CT.k===k)+'">'+esc(CT_DEF[k].t)+'</button>';}).join("")+'</div></div>';}).join("");
+  $("ct-tabs").innerHTML=Object.keys(CT_G).map(function(g){return '<div class="ct-g"><h3>'+ctG(g)+'</h3><div class="chips">'+Object.keys(CT_DEF).filter(function(k){return CT_DEF[k].g===g;}).map(function(k){return '<button type="button" data-k="'+k+'" aria-pressed="'+(CT.k===k)+'">'+esc(ctT(k))+'</button>';}).join("")+'</div></div>';}).join("");
   var opt=function(n,val){var o='<option value=""></option>';for(var i=(n===5?1:0);i<=n;i++)o+='<option'+(String(val)===String(i)?' selected':'')+'>'+i+'</option>';return o;};
-  $("ct-form").innerHTML='<div class="lz-h"><span>2</span>'+esc(d.t)+'</div><div class="ct-f">'+d.f.map(function(f){var val=CT.v[f[0]]!=null?CT.v[f[0]]:"";
-    if(f[2]===""&&!f[3])return '<div class="ct-sec">'+esc(f[1])+'</div>';
-    var inp=f[3]==="sel5"?'<select id="ct-'+f[0]+'">'+opt(5,val)+'</select>':f[3]==="sel6"?'<select id="ct-'+f[0]+'">'+opt(6,val)+'</select>':f[3]==="sel4"?'<select id="ct-'+f[0]+'">'+opt(4,val)+'</select>':f[3]===" date"?'<input id="ct-'+f[0]+'" type="date" value="'+esc(val)+'">':'<input id="ct-'+f[0]+'" type="number" step="any" inputmode="decimal" value="'+esc(val)+'">';
-    return '<div'+(f[3]==="sel5"?' style="grid-column:1/-1"':'')+'><label for="ct-'+f[0]+'">'+esc(f[1])+(f[3]==="sel5"?' · '+esc(f[2])+' <span class="u">(1 = تقريباً مفيش، 5 = دايماً)</span>':' <span class="u">'+esc(f[2])+'</span>')+'</label>'+inp+'</div>';}).join("")+'</div>'+
-    '<div class="row" style="margin-top:12px"><button class="btn gold" type="button" id="ct-save"'+(p?'':' disabled')+'>احفظ في ملف المريض</button><button class="btn ghost" type="button" id="ct-reset">امسح</button>'+(p?'':'<span class="m">اختار مريض عشان تحفظ</span>')+'</div>';
+  $("ct-form").innerHTML='<div class="lz-h"><span>2</span>'+esc(ctT(CT.k))+'</div><div class="ct-f">'+d.f.map(function(f){var val=CT.v[f[0]]!=null?CT.v[f[0]]:"";
+    if(f[2]===""&&!f[3])return '<div class="ct-sec">'+esc(ctLbl(f[1]))+'</div>';
+    var inp=f[3]==="sel5"?'<select id="ct-'+f[0]+'">'+opt(5,val)+'</select>':f[3]==="sel6"?'<select id="ct-'+f[0]+'">'+opt(6,val)+'</select>':f[3]==="sel4"?'<select id="ct-'+f[0]+'">'+opt(4,val)+'</select>':f[3]===" date"?'<input id="ct-'+f[0]+'" type="date" value="'+esc(val)+'">':f[3]==="opt"?'<select id="ct-'+f[0]+'">'+(f[4]||[]).map(function(o){return '<option'+(String(val)===String(o)?' selected':'')+'>'+esc(o)+'</option>';}).join("")+'</select>':'<input id="ct-'+f[0]+'" type="number" step="any" inputmode="decimal" value="'+esc(val)+'">';
+    return '<div'+(f[3]==="sel5"?' style="grid-column:1/-1"':'')+'><label for="ct-'+f[0]+'">'+esc(ctLbl(f[1]))+(f[3]==="sel5"?' · '+esc(ctLbl(f[2]))+' <span class="u">'+ctLbl("(1 = تقريباً مفيش، 5 = دايماً)")+'</span>':' <span class="u">'+esc(ctLbl(f[2]))+'</span>')+'</label>'+inp+'</div>';}).join("")+'</div>'+
+    '<div class="row" style="margin-top:12px"><button class="btn gold" type="button" id="ct-save"'+(p?'':' disabled')+'>'+ctLbl("احفظ في ملف المريض")+'</button><button class="btn ghost" type="button" id="ct-reset">'+ctLbl("امسح")+'</button>'+(p?'':'<span class="m">'+ctLbl("اختار مريض عشان تحفظ")+'</span>')+'</div>';
   ctOut();}
 function ctOut(){var d=CT_DEF[CT.k],v=ctVals(),r=d.c(v),p=ctPat();
-  var h='<div class="ct-res"><div class="ct-k" style="margin-bottom:6px">'+esc(d.t)+'</div><div class="ct-big"><b class="num'+(String(r.big).length>18?' sm':'')+'">'+esc(r.big)+'</b><span>'+esc(r.sub||"")+'</span></div>'+
+  var h='<div class="ct-res"><div class="ct-k" style="margin-bottom:6px">'+esc(ctT(CT.k))+'</div><div class="ct-big"><b class="num'+(String(r.big).length>18?' sm':'')+'">'+esc(r.big)+'</b><span>'+esc(r.sub||"")+'</span></div>'+
     '<div>'+(r.flags.length?r.flags.map(function(x){return '<span class="ct-flag">'+esc(x)+'</span>';}).join(""):'')+'</div>'+
     (r.lines.length?'<ul>'+r.lines.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ul>':'')+(r.src?'<div class="ct-src">'+esc(r.src)+'</div>':'')+'</div>';
   if(p){var hs=(p.scores||[]).filter(function(x){return x.k===CT.k;}).sort(function(a,b){return a.d>b.d?-1:1;});
     var cols=d.f.filter(function(f){return !(f[2]===""&&!f[3]);});
-    h+='<div class="lz-card ct-hist"><div class="lz-h"><span>↺</span>القراءات اللي فاتت <small>('+hs.length+')</small></div>'+(hs.length?'<div class="ct-tw"><table><thead><tr><th>التاريخ</th><th>النتيجة</th>'+cols.map(function(f){return '<th>'+esc(f[1])+'</th>';}).join("")+'<th></th></tr></thead><tbody>'+
-      hs.map(function(x){return '<tr><td>'+esc(fmtD(x.d))+'</td><td><b>'+esc(x.r)+'</b></td>'+cols.map(function(f){return '<td>'+esc(x.v[f[0]]||"")+'</td>';}).join("")+'<td><button class="btn s ghost" type="button" data-del="'+esc(x.id)+'" aria-label="امسح">✕</button></td></tr>';}).join("")+'</tbody></table></div>':'<div class="m">لسه مفيش قراءات محفوظة للمريض ده.</div>')+'</div>';}
+    h+='<div class="lz-card ct-hist"><div class="lz-h"><span>↺</span>'+ctLbl("القراءات اللي فاتت")+' <small>('+hs.length+')</small></div>'+(hs.length?'<div class="ct-tw"><table><thead><tr><th>'+ctLbl("التاريخ")+'</th><th>'+ctLbl("النتيجة")+'</th>'+cols.map(function(f){return '<th>'+esc(ctLbl(f[1]))+'</th>';}).join("")+'<th></th></tr></thead><tbody>'+
+      hs.map(function(x){return '<tr><td>'+esc(fmtD(x.d))+'</td><td><b>'+esc(x.r)+'</b></td>'+cols.map(function(f){return '<td>'+esc(x.v[f[0]]||"")+'</td>';}).join("")+'<td><button class="btn s ghost" type="button" data-del="'+esc(x.id)+'" aria-label="'+ctLbl("امسح")+'">✕</button></td></tr>';}).join("")+'</tbody></table></div>':'<div class="m">'+ctLbl("لسه مفيش قراءات محفوظة للمريض ده.")+'</div>')+'</div>';}
   $("ct-out").innerHTML=h;
-  qa("[data-del]",$("ct-out")).forEach(function(b){b.addEventListener("click",function(){var p=ctPat();if(!p||!confirm("تمسح القراءة دي؟"))return;p.scores=(p.scores||[]).filter(function(x){return x.id!==b.getAttribute("data-del");});ctSaveP(p);ctOut();});});}
+  qa("[data-del]",$("ct-out")).forEach(function(b){b.addEventListener("click",function(){var p=ctPat();if(!p||!confirm(ctLbl("تمسح القراءة دي؟")))return;p.scores=(p.scores||[]).filter(function(x){return x.id!==b.getAttribute("data-del");});ctSaveP(p);ctOut();});});}
 function ctSaveP(p){if(typeof SH!=="undefined"&&SH&&SH.p&&SH.p.id===p.id)SH.p.scores=p.scores;savePatient(p);}
 function ctPick(p){CT.pid=p?p.id:null;$("ct-q").value="";$("ct-res").innerHTML="";$("ct-clear").hidden=!p;
   if(p&&CT.k==="iso"&&!CT.v.wt){var w=(vsorted(p)[0]||{}).wt;if(w)CT.v.wt=w;}ctRender();}
@@ -4472,8 +4493,8 @@ $("ct-form").addEventListener("input",function(e){if(e.target.id&&e.target.id.in
 $("ct-form").addEventListener("change",function(){CT.v=ctVals();ctOut();});
 $("ct-form").addEventListener("click",function(e){var t=e.target;
   if(t.id==="ct-reset"){CT.v={};ctRender();}
-  if(t.id==="ct-save"){var p=ctPat();if(!p)return;var v=ctVals(),r=CT_DEF[CT.k].c(v);if(!Object.keys(v).some(function(k){return v[k]!=="";})){toast("اكتب القيم الأول",true);return;}
-    p.scores=(p.scores||[]).concat([{id:"sc"+Date.now().toString(36),k:CT.k,d:isoOf(new Date()),v:v,r:r.big+(r.sub&&CT.k!=="botox"?" · "+r.sub:"")}]);ctSaveP(p);toast("اتحفظت في ملف "+((p.name||"").split(" ")[0])+" ✓");ctOut();}});
+  if(t.id==="ct-save"){var p=ctPat();if(!p)return;var v=ctVals(),r=CT_DEF[CT.k].c(v);if(!Object.keys(v).some(function(k){return v[k]!=="";})){toast(ctLbl("اكتب القيم الأول"),true);return;}
+    p.scores=(p.scores||[]).concat([{id:"sc"+Date.now().toString(36),k:CT.k,d:isoOf(new Date()),v:v,r:r.big+(r.sub&&CT.k!=="botox"?" · "+r.sub:"")}]);ctSaveP(p);toast((UILANG==="en"?"Saved to ":"اتحفظت في ملف ")+((p.name||"").split(" ")[0])+" ✓");ctOut();}});
 $("ct-clear").addEventListener("click",function(){ctPick(null);});
 $("ct-q").addEventListener("input",function(){var q=norm($("ct-q").value);if(q.length<2){$("ct-res").innerHTML="";return;}
   var l=PAT.filter(function(p){return norm(p.name).indexOf(q)>-1||norm(p.nameEn).indexOf(q)>-1||norm(p.phone).indexOf(q)>-1||norm(p.fileNo).indexOf(q)>-1;}).slice(0,5);

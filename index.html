@@ -4327,6 +4327,8 @@ var CT_Q5=[["Q1","ثقته إنه يحصل انتصاب ويكمّل"],["Q2","ا
 var CT_DEF={
  semen:{g:"andro",t:"تحليل السائل المنوي",f:[["vol","Volume","mL"],["conc","Concentration","M/mL"],["total","Total count","M (فاضي = يتحسب)"],["tm","Total motility","%"],["pr","Progressive","%"],["vit","Vitality","%"],["morph","Normal forms","%"],["dfi","DNA fragmentation","%"]],
   c:function(v){var L={vol:1.4,conc:16,total:39,tm:42,pr:30,vit:54,morph:4},tot=v.total!==""&&v.total!=null?+v.total:(v.vol!==""&&v.conc!==""?+v.vol*+v.conc:null),t=[],fl=[];
+   var need=[["vol","الحجم"],["conc","التركيز"],["tm","الحركة الكلية"],["morph","الشكل الطبيعي"]],miss=need.filter(function(x){return v[x[0]]===""||v[x[0]]==null;});
+   if(miss.length)return {big:"أدخل البيانات الأساسية للتقييم",sub:"مفيش تصنيف قبل استكمال البيانات",flags:[],ok:true,lines:["ناقص: "+miss.map(function(x){return x[1];}).join("، ")+" — القيم دي أساس أي تقييم للسائل المنوي."],src:"الحدود: WHO Laboratory Manual 6th ed. (2021)، الـ 5th centile. دي حدود مرجعية مش حد قاطع للخصوبة."};
    if(v.conc!==""&&+v.conc===0)t.push("Azoospermia");else{
    if(v.conc!==""&&+v.conc<L.conc||tot!=null&&tot<L.total)t.push("Oligozoospermia");
    if(v.pr!==""&&+v.pr<L.pr)t.push("Asthenozoospermia");

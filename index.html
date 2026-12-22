@@ -968,7 +968,7 @@ bdi,.bdi{unicode-bidi:isolate}
         <label class="switch" style="font-size:.84rem"><input type="checkbox" id="b-credit"><span>الباقي يتسجل على المريض (قسط)</span></label>
         <div class="tot" id="b-due-row" hidden><span>الباقي عليه</span><b class="num red" id="b-due">0</b></div>
         <div class="tot"><span>صافي جيبك من المكان</span><b class="num gold" id="b-net">0</b></div>
-        <div class="tot"><span>ربحك بعد تمن الماتريال</span><b class="num teal" id="b-profit">0</b></div><div class="m" id="b-breakdown" style="line-height:2;margin-top:2px"></div>
+        <div class="tot"><span>ربحك بعد تمن الماتريال</span><b class="num teal" id="b-profit">0</b></div><div class="m" id="b-breakdown" style="line-height:2;margin-top:2px"></div><div id="b-smart"></div>
         <div class="m" id="b-note"></div>
         <button class="btn p" id="sh-save2" type="button" style="width:100%">حفظ الحالة</button>
       </div>
@@ -1757,6 +1757,7 @@ function renderBill(){
       var mat=Math.max(0,(+t.net||0)-(+t.profit||0));
       var ls=["دفع المريض: <b>"+fmt(t.paid)+"</b>","نصيبك من المكان: <b>"+fmt(t.net)+"</b>"];
       if(mat>0)ls.push("ماتريال عليك: <b>"+fmt(mat)+"</b>");
+      if(t.paid>t.gross)ls.push("زيادة عن المطلوب: <b>"+fmt(t.paid-t.gross)+"</b>");
       ls.push("صافي ربحك: <b>"+fmt(t.profit)+"</b>");
       if(t.gross>0&&t.paid>0&&t.net===0&&!t.daily)ls.push('<span style="color:var(--red)">⚠️ نسبة المركز مش متظبطة (0%) — ظبطها من الإعدادات ← الأماكن</span>');
       if(t.daily)ls.push("الحساب بالثابت بالساعة لليوم");
@@ -1766,6 +1767,16 @@ function renderBill(){
   $("b-note").textContent=c?(c.note||""):"اختار المكان عشان يتحسب صافيك.";
   $("mb-total").textContent=fmt(t.paid);$("mb-net").textContent=fmt(t.net);
   $("b-due-row").hidden=!SH.v.credit;$("b-due").textContent=fmt(t.due);
+  var sm=$("b-smart");
+  if(sm){
+    if(!SH.v.items.length&&+t.paid>0){
+      sm.innerHTML='<div class="notice warn" style="padding:8px 10px;margin-top:8px;font-size:.8rem">فيه <b>'+fmt(t.paid)+'</b> مدفوع من غير بنود — الحساب مش بيطلع غير من البنود.<br><button class="btn s" type="button" id="b-smart-add" style="margin-top:6px">+ ضيف بند بقيمة '+fmt(t.paid)+'</button></div>';
+      $("b-smart-add").addEventListener("click",function(){
+        SH.v.items.push({id:uid("it"),name:"خدمة (من المبلغ المدفوع)",k:"p",qty:1,mats:[],mat:0,base:t.paid,listPrice:t.paid,price:t.paid});
+        touch();renderItems();
+      });
+    } else sm.innerHTML="";
+  }
 }
 
 /* picker */
@@ -4559,4 +4570,26 @@ renderAll();
 })();
 </script>
 
+<style>
+#v-sheet .blk-h.tog-h{cursor:pointer;user-select:none}
+#v-sheet .blk-h.tog-h .tog-i{margin-inline-start:auto;font-size:.8rem;color:var(--muted);transition:transform .18s}
+#v-sheet .blk.closed > *:not(.blk-h){display:none!important}
+#v-sheet .blk.closed .blk-h.tog-h .tog-i{transform:rotate(-90deg)}
+</style>
+<script>(function(){
+  var def = {0:true,1:true,2:true,3:false,4:false};
+  document.querySelectorAll("#v-sheet .blk").forEach(function(blk,i){
+    var h = blk.querySelector(".blk-h"); if(!h) return;
+    h.classList.add("tog-h");
+    var ic = document.createElement("span"); ic.className = "tog-i"; ic.textContent = "\u25BE"; h.appendChild(ic);
+    var saved = null; try { saved = localStorage.getItem("blkOpen:"+i); } catch(e){}
+    var open = saved === null ? (def[i] !== false) : saved === "1";
+    blk.classList.toggle("closed", !open);
+    h.addEventListener("click", function(e){
+      if (e.target.closest("button:not(.tog-h), input, select, textarea, a")) return;
+      var closed = blk.classList.toggle("closed");
+      try { localStorage.setItem("blkOpen:"+i, closed ? "0" : "1"); } catch(err){}
+    });
+  });
+})();</script>
 </body></html>

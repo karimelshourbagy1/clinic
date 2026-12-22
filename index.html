@@ -3445,7 +3445,7 @@ document.addEventListener("keydown",function(e){var k=(e.key||"").toLowerCase();
 
 /* ---------- Pharmacy tab ---------- */
 var FSEC={derm:"جلدية",hair:"شعر",vit:"فيتامينات",med:"أدوية عامة",baby:"أطفال",fit:"لياقة",daily:"يومي"},PHS={sec:"",csec:""};
-function renderPharm(){if(!$("v-pharm"))return;$("ph-meta").textContent="أسعار "+PH_DATE+" · "+fmt(PH.length)+" منتج · "+FORM.length+" بند في دليل العلاج · "+FCASES.length+" حالة";
+function renderPharm(){if(!$("v-pharm"))return;$("ph-meta").textContent="أسعار "+PH_DATE+" · "+fmt(PH.length)+" منتج · "+FORM.length+" بند في دليل العلاج · "+FCASES.length+" حالة";var sb=$("ph-sync");if(sb)sb.textContent=UILANG==="en"?"Refresh":"تحديث";
   var secs='<button type="button" data-s="" aria-pressed="'+(!PHS.sec)+'">الكل</button>'+Object.keys(FSEC).map(function(k){return '<button type="button" data-s="'+k+'" aria-pressed="'+(PHS.sec===k)+'">'+FSEC[k]+'</button>';}).join("");
   $("fm-sec").innerHTML=secs;qa("button",$("fm-sec")).forEach(function(b){b.addEventListener("click",function(){PHS.sec=b.getAttribute("data-s");renderPharm();});});
   var q=($("fm-q").value||"").toLowerCase().trim(),grp={},order=[];
@@ -4812,12 +4812,13 @@ function phMerge(o){
   return n;
 }
 function phSync(manual){
+  var en=UILANG==="en";
   return fetch("pharmacy-prices.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("404");return r.json();}).then(function(o){
     var n=phMerge(o);try{lset("phMeta",{date:PH_DATE,n:n,at:Date.now()});}catch(e){}
-    if(manual)toast(n?("اتحدث "+n+" منتج · أسعار "+PH_DATE):"ملف الأسعار موجود بس مفيش تغييرات",!n);
+    if(manual)toast(n?(en?("Updated "+n+" products · prices "+PH_DATE):("اتحدث "+n+" منتج · أسعار "+PH_DATE)):(en?"Price file found but no changes":"ملف الأسعار موجود بس مفيش تغييرات"),!n);
     try{renderPharm();}catch(e){}
     return n;
-  }).catch(function(){if(manual)toast("مفيش ملف أسعار جديد منشور",true);return -1;});
+  }).catch(function(){if(manual)toast(en?"No new price file published":"مفيش ملف أسعار جديد منشور",true);return -1;});
 }
 setTimeout(function(){phSync(false);},4000);
 $("ph-sync").addEventListener("click",function(){phSync(true);});

@@ -39,6 +39,7 @@ self.addEventListener("fetch", function (e) {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (!cacheable(u)) return;
+  if (u.pathname.endsWith("/pharmacy-prices.json")) return; // always live, never cached
 
   if (req.mode === "navigate") {
     e.respondWith(

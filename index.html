@@ -1052,7 +1052,7 @@ bdi,.bdi{unicode-bidi:isolate}
   <div class="ct-grid"><div class="lz-card" id="ct-form"></div><div id="ct-out"></div></div>
 </section>
 <section id="v-pharm" role="tabpanel" aria-labelledby="t-pharm" hidden>
-  <div class="spread" style="margin-bottom:6px"><h1 style="font-size:1.35rem">الصيدلية</h1><span class="m" id="ph-meta"></span></div>
+  <div class="spread" style="margin-bottom:6px"><h1 style="font-size:1.35rem">الصيدلية</h1><span class="row" style="gap:8px;align-items:center"><span class="m" id="ph-meta"></span><button class="btn s ghost" type="button" id="ph-sync">تحديث</button></span></div>
   <div class="sub" role="tablist"><button type="button" aria-selected="true" data-p="ph-p1">دليل العلاج</button><button type="button" aria-selected="false" data-p="ph-p2">كل المنتجات والأسعار</button><button type="button" aria-selected="false" data-p="ph-p3">حالات وأسئلة</button></div>
   <div id="ph-p1"><input id="fm-q" placeholder="دوّر بالتشخيص أو المادة: acne، melasma، تساقط، paracetamol…" autocomplete="off"><div class="chips" id="fm-sec" style="margin:10px 0"></div><div id="fm-list"></div></div>
   <div id="ph-p2" hidden><input id="pp-q" class="ltr" placeholder="Fucidin، فيوسيدين، isotretinoin…" autocomplete="off"><div class="m" style="margin:6px 0">الأسعار من صيدليات العبد اللطيف الطرشوبي، تقريبية وليك انت بس.</div><div class="list" id="pp-list"></div></div>
@@ -4798,6 +4798,29 @@ function roleBar(){
   applyRole();
 }
 roleBar();
+/* ===== pharmacy price sync (pharmacy-prices.json) ===== */
+function phMerge(o){
+  if(!o||!o.items)return 0;
+  var map={};PH.forEach(function(r){map[norm(r[0])]=r;});
+  var n=0;
+  Object.keys(o.items).forEach(function(k){
+    var it=o.items[k]||{},r=map[norm(k)];
+    if(r){if(it.pr!=null&&isFinite(it.pr)){r[2]=+it.pr;n++;}if(it.fl!=null)r[3]=+it.fl;}
+    else if(it.pr!=null&&isFinite(it.pr)){PH.push([k,it.ar||k,+it.pr,it.fl||0,-1,it.cat||0,0,-1]);n++;}
+  });
+  if(o.date)PH_DATE=o.date;
+  return n;
+}
+function phSync(manual){
+  return fetch("pharmacy-prices.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("404");return r.json();}).then(function(o){
+    var n=phMerge(o);try{lset("phMeta",{date:PH_DATE,n:n,at:Date.now()});}catch(e){}
+    if(manual)toast(n?("اتحدث "+n+" منتج · أسعار "+PH_DATE):"ملف الأسعار موجود بس مفيش تغييرات",!n);
+    try{renderPharm();}catch(e){}
+    return n;
+  }).catch(function(){if(manual)toast("مفيش ملف أسعار جديد منشور",true);return -1;});
+}
+setTimeout(function(){phSync(false);},4000);
+$("ph-sync").addEventListener("click",function(){phSync(true);});
 window.addEventListener("beforeunload",function(e){try{
   var n=0;KINDS.forEach(function(k){n+=Object.keys(DIRTY[k]||{}).length;});
   if(n||(typeof SH!=="undefined"&&SH&&SH.dirty)){e.preventDefault();e.returnValue="";}}catch(_){}});

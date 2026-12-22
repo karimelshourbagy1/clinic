@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta name="robots" content="noindex,nofollow"><style id="krt-pre">body>*:not(#krt-gate){visibility:hidden!important}</style><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html lang="ar" dir="rtl"><head><meta name="robots" content="noindex,nofollow"><style id="krt-pre">body>*:not(#krt-gate){visibility:hidden!important}</style><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#111514"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icons/icon-192.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 .rxs{margin-top:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:grid;gap:8px;background:var(--surface)}
 #rx-cost b{color:var(--teal)}
 .rx-peds{border:1px dashed var(--tl);border-radius:12px;padding:10px;display:grid;gap:8px;background:color-mix(in srgb,var(--tl) 8%,transparent)}
@@ -1188,7 +1188,7 @@ bdi,.bdi{unicode-bidi:isolate}
   <div class="sec-h"><h2>نسخة احتياطية</h2></div>
   <div class="card pad">
     <p class="m" id="set-mode" style="margin:0 0 10px"></p>
-    <div class="row"><button class="btn s" id="bk-dl" type="button">نزّل نسخة احتياطية</button><button class="btn s" id="bk-show" type="button">اعرض نسخة احتياطية</button><button class="btn s" id="bk-restore" type="button">استرجاع من نسخة</button></div>
+    <div class="row"><button class="btn s" id="bk-dl" type="button">نزّل نسخة احتياطية</button><button class="btn s" id="bk-show" type="button">اعرض نسخة احتياطية</button><button class="btn s" id="bk-restore" type="button">استرجاع من نسخة</button></div><div class="row" style="margin-top:8px"><button class="btn s ghost" id="bk-snap" type="button">استرجاع آخر لقطة تلقائية</button><span class="m" id="snap-info"></span></div><div class="m" id="stor-info" style="margin-top:6px"></div>
     <label class="switch" style="margin-top:8px;font-size:.84rem"><input type="checkbox" id="bk-cat"><span>استرجع كمان الأسعار والخدمات والأماكن من النسخة (لو مش متعلّمة، بيرجع المرضى والزيارات والمواعيد والمخزون والمصاريف بس)</span></label>
     <textarea id="bk" rows="5" style="margin-top:10px" hidden></textarea>
     <div class="m" id="bk-msg" style="margin-top:6px"></div>
@@ -1231,7 +1231,12 @@ var K="ks3:";
 var FORM_DEF="https://karimelshourbagy1.github.io/";
 var BOOK_DEF="أهلاً، عاوز أحجز ميعاد مع د. كريم الشوربجي\nالاسم: \nالسن: \nالشكوى / الخدمة: \nالفرع الأقرب ليك: \nاليوم المناسب: ";
 function lget(k,d){try{var v=localStorage.getItem(K+k);return v?JSON.parse(v):d;}catch(e){return d;}}
-function lset(k,v){try{localStorage.setItem(K+k,JSON.stringify(v));}catch(e){}}
+var STOR={fail:0,last:""};
+function lset(k,v){try{localStorage.setItem(K+k,JSON.stringify(v));}catch(e){STOR.fail++;STOR.last=String((e&&e.name)||e);try{console.error("[KRT] storage write failed:",k,e);}catch(_){}
+  if(STOR.fail===1&&typeof toast==="function"){try{toast("⚠️ مساحة التخزين على الجهاز امتلت — في بيانات مش اتحفظت. نزّل نسخة احتياطية فورًا.",true,12000);}catch(_){}}}}
+function storInfo(){var e=$("stor-info");if(!e)return;if(!navigator.storage||!navigator.storage.estimate){e.textContent="";return;}
+  navigator.storage.estimate().then(function(s){var u=(s.usage||0)/1048576,q=s.quota?s.quota/1048576:0;
+    e.textContent="الجهاز مستخدم "+u.toFixed(1)+" ميجا"+(q?" من "+Math.round(q)+" ميجا":"")+(STOR.fail?" · ⚠️ "+STOR.fail+" عملية حفظ فشلت":"");}).catch(function(){});}
 var SV=lget("services2",[]),MT=lget("materials",[]),PKS=lget("packages2",[]),CL=lget("clinics",[]),BR=lget("briefs",[]),PF=lget("profiles",[]),RXT=lget("rxtpl",[]),MYB=lget("mybrands",[]),
     PAT=lget("patients",[]),DAYS=lget("days",[]),EXP=lget("exp",[]),APP=lget("appts",[]),STK=lget("stock",[]),
     SET=Object.assign({target:1000,load:30,monthly:0,disc:10,wa:"01145914430",book:BOOK_DEF,tpl:{}},lget("settings",{})),
@@ -1307,7 +1312,8 @@ function clearDirty(kind,id){if(DIRTY[kind])delete DIRTY[kind][id];lset("dirty",
 function status(){
   var n=KINDS.reduce(function(a,k){return a+Object.keys(DIRTY[k]||{}).length;},0);
   ["sync","sync2"].forEach(function(id){var c=$(id);
-  if(online&&!n){c.textContent="متزامن";c.className="chip";}
+  if(STOR.fail){c.textContent="⚠️ التخزين ممتلئ";c.className="chip off";}
+  else if(online&&!n){c.textContent="متزامن";c.className="chip";}
   else if(online){c.textContent="بيتزامن… "+n;c.className="chip";}
   else{c.textContent=id==="sync2"?"أوفلاين":"أوفلاين — محفوظ على الجهاز";c.className="chip off";}});
   $("set-mode").textContent=online?"متصل بحسابك — البيانات بتتزامن بين اللابتوب والموبايل.":"شغال أوفلاين — كل حاجة بتتحفظ على الجهاز ده وهتتزامن أول ما النت يرجع.";
@@ -2829,7 +2835,7 @@ function consImg(c){if(!c)return;var chart=SH,p=SH.p,snapshot=c.version===2,EN=s
     '<div style="margin-top:10px">'+(EN?"Patient signature:":"توقيع المريض:")+'<br><img alt="" src="'+esc(c.sig)+'" style="height:90px"></div></div>';
   var card=$("rxc");
   function stillHere(){return chart===SH&&card===$("rxc")&&!$("v-sheet").hidden;}
-  loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js").then(function(){
+  loadScript("vendor/html2canvas.min.js").catch(function(){return loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");}).then(function(){
     if(stillHere())return window.html2canvas(card,{backgroundColor:"#ffffff",scale:2});
   }).then(function(cv){
     if(!cv||!stillHere())return;
@@ -4495,11 +4501,26 @@ $("ag-book").addEventListener("click",function(){var t=$("ag-msg").value;editBoo
 })();
 
 /* ===== screen lock (PIN) ===== */
-var LK={t:0,on:false};
-async function lkHash(pin){var b=new TextEncoder().encode("krt-lock:"+pin),h=await crypto.subtle.digest("SHA-256",b);return Array.from(new Uint8Array(h)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");}
+var LK={t:0,on:false,tries:0,until:0};
+function lkHex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0");}).join("");}
+function lkOld(pin){return crypto.subtle.digest("SHA-256",new TextEncoder().encode("krt-lock:"+pin)).then(lkHex);}
+function lkPbkdf(pin,salt,iter){var s=new Uint8Array(salt.match(/.{2}/g).map(function(h){return parseInt(h,16);}));return crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"]).then(function(k){return crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:s,iterations:iter},k,256);}).then(lkHex);}
+function lkHash(pin){var salt=lkHex(crypto.getRandomValues(new Uint8Array(16))),iter=210000;return lkPbkdf(pin,salt,iter).then(function(h){return "pbkdf2$"+iter+"$"+salt+"$"+h;});}
+function lkCheck(pin){var h=String(SET.pinH||"");if(h.indexOf("pbkdf2$")===0){var p=h.split("$");return lkPbkdf(pin,p[2],+p[1]||210000).then(function(x){return x===p[3];});}return lkOld(pin).then(function(x){return x===h;});}
+function lkTry(d,pin,force){
+  if(LK.until>Date.now()){$("lk-e").textContent="استنى دقيقة";return;}
+  lkCheck(pin).then(function(ok){
+    if(ok){
+      if(String(SET.pinH||"").indexOf("pbkdf2$")!==0){lkHash(pin).then(function(h){SET=Object.assign({},SET,{pinH:h});saveSettings();});}
+      d.remove();LK.on=false;LK.tries=0;try{sessionStorage.removeItem("krt-lk");}catch(e){}lkPoke();return;
+    }
+    $("lk-e").textContent="الرقم غلط";
+    if(force||pin.length>=8){$("lk-in").value="";LK.tries++;if(LK.tries>=5){LK.until=Date.now()+60000;LK.tries=0;$("lk-e").textContent="غلط كتير — استنى دقيقة";}}
+  });
+}
 function lkShow(){if(!SET.pinH||LK.on)return;LK.on=true;try{sessionStorage.setItem("krt-lk","1");}catch(e){}var d=document.createElement("div");d.id="lk";d.innerHTML='<div class="lk-c"><div class="lk-logo" aria-hidden="true"></div><h2>الشاشة مقفولة</h2><p>اكتب الرقم السري عشان تكمّل</p><input id="lk-in" type="password" inputmode="numeric" autocomplete="off"><div class="lk-e" id="lk-e"></div></div>';document.body.appendChild(d);
-  var i=$("lk-in");setTimeout(function(){i.focus();},50);i.addEventListener("input",async function(){if(i.value.length<4)return;if(await lkHash(i.value)===SET.pinH){d.remove();LK.on=false;try{sessionStorage.removeItem("krt-lk");}catch(e){}lkPoke();}else if(i.value.length>=8){$("lk-e").textContent="الرقم غلط";i.value="";}});
-  i.addEventListener("keydown",async function(e){if(e.key==="Enter"&&await lkHash(i.value)!==SET.pinH){$("lk-e").textContent="الرقم غلط";i.value="";}});}
+  var i=$("lk-in");setTimeout(function(){i.focus();},50);i.addEventListener("input",function(){clearTimeout(i._t);if(i.value.length<4)return;i._t=setTimeout(function(){lkTry(d,i.value,false);},250);});
+  i.addEventListener("keydown",function(e){if(e.key==="Enter")lkTry(d,i.value,true);});}
 function lkPoke(){clearTimeout(LK.t);if(SET.pinH&&+SET.lockMin>0&&!LK.on)LK.t=setTimeout(lkShow,(+SET.lockMin)*60000);}
 function lkArm(){lkPoke();var b=$("lk-btn");if(b)b.hidden=!SET.pinH;}
 ["click","keydown","touchstart","scroll"].forEach(function(ev){document.addEventListener(ev,function(){if(!LK.on)lkPoke();},{passive:true,capture:true});});
@@ -4510,7 +4531,7 @@ setTimeout(function(){lkArm();try{if(sessionStorage.getItem("krt-lk"))lkShow();}
 /* ================= boot ================= */
 function renderAllPrices(){renderServices();renderMaterials();renderPacks();renderGuide();renderRxList();if(SH&&!$("v-sheet").hidden){renderPicker();renderBill();}}
 function refreshLists(){renderHome();renderBook();renderPatients();renderAppts();renderStock();renderMoney();}
-function renderExtraSettings(){$("st-vip").value=SET.vip||"";$("st-grev").value=SET.greview||"";$("st-exp").value=SET.expDays||"";$("st-rtb").value=SET.rtB||"";$("st-rtf").value=SET.rtF||"";$("st-lockm").value=SET.lockMin||"";$("st-pin-st").textContent=SET.pinH?"القفل شغال 🔒":"مفيش رقم سري لسه";$("st-wam").value=SET.wam||"";renderEduSet();renderLog();}
+function renderExtraSettings(){$("st-vip").value=SET.vip||"";$("st-grev").value=SET.greview||"";$("st-exp").value=SET.expDays||"";$("st-rtb").value=SET.rtB||"";$("st-rtf").value=SET.rtF||"";$("st-lockm").value=SET.lockMin||"";$("st-pin-st").textContent=(SET.pinH?"القفل شغال 🔒":"مفيش رقم سري لسه")+" · القفل بيحمي من النظرة السريعة فقط — للأمان الكامل فعّل تشفير الجهاز (BitLocker) وكلمة سر ويندوز";storInfo();$("st-wam").value=SET.wam||"";renderEduSet();renderLog();}
 function renderEduSet(){var s=$("st-edu"),cur=s.value||EDU[0][0];s.innerHTML=EDU.map(function(e){return '<option value="'+e[0]+'">'+esc(e[1])+((SET.edu&&SET.edu[e[0]])?" ✎":"")+'</option>';}).join("");s.value=cur;$("st-edu-t").value=(SET.edu&&SET.edu[cur])||eduById(cur)[4];}
 $("st-edu").addEventListener("change",renderEduSet);
 $("st-edu-save").addEventListener("click",function(){var id=$("st-edu").value,t=$("st-edu-t").value.trim();SET=Object.assign({},SET);SET.edu=Object.assign({},SET.edu||{});if(!t||t===eduById(id)[4])delete SET.edu[id];else SET.edu[id]=t;saveSettings();renderEduSet();});
@@ -4527,11 +4548,68 @@ function renderAll(){
 $("mon-month").value=today().slice(0,7);$("d-date").value=today();$("x-date").value=today();$("ap-date").value=today();$("bk-dl").hidden=true;$("mo-csv").hidden=true;
 renderAll();
 
+/* ===== P0 hardening: persistent storage, auto snapshots, offline shell, exit guard ===== */
+try{if(navigator.storage&&navigator.storage.persist){navigator.storage.persisted().then(function(p){if(!p)navigator.storage.persist().then(function(ok){if(!ok)console.warn("[KRT] persistent storage not granted");});});}}catch(e){}
+try{if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(e){console.warn("[KRT] SW",e);});});}}catch(e){}
+function krtRedact(s){
+  s=String(s==null?"":s);
+  s=s.replace(/(?:\+?20|0)?1[0125]\d{8}/g,"[تليفون]").replace(/\b\d{14}\b/g,"[رقم قومي]").replace(/[\w.+-]+@[\w-]+\.[\w.]{2,}/g,"[إيميل]");
+  try{var names=[];if(SH&&SH.p&&SH.p.name)names.push(SH.p.name);PAT.slice(0,600).forEach(function(p){if(p&&p.name)names.push(p.name);});
+    names.forEach(function(n){if(n&&n.length>=4)s=s.split(n).join("[مريض]");});}catch(e){}
+  return s;
+}
+var SNAP={db:null,keep:7};
+function snapOpen(){if(SNAP.db)return Promise.resolve(SNAP.db);
+  return new Promise(function(res,rej){var r=indexedDB.open("krt-snap",1);
+    r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains("snaps"))d.createObjectStore("snaps",{keyPath:"at"});};
+    r.onsuccess=function(){SNAP.db=r.result;res(SNAP.db);};r.onerror=function(){rej(r.error);};});}
+function snapTake(){
+  try{
+    var items={},n=0;
+    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(K)===0){items[k]=localStorage.getItem(k);n++;}}
+    if(!n)return Promise.resolve(false);
+    return snapOpen().then(function(db){return new Promise(function(res,rej){
+      var tx=db.transaction("snaps","readwrite"),st=tx.objectStore("snaps");
+      st.put({at:Date.now(),keys:n,items:items});
+      tx.oncomplete=function(){res(true);};tx.onerror=function(){rej(tx.error);};});
+    }).then(function(ok){
+      if(!ok)return false;
+      return snapOpen().then(function(db){return new Promise(function(res){
+        var tx=db.transaction("snaps","readwrite"),st=tx.objectStore("snaps"),rq=st.getAllKeys();
+        rq.onsuccess=function(){var ks=(rq.result||[]).sort(function(a,b){return b-a;});
+          ks.slice(SNAP.keep).forEach(function(k){st.delete(k);});res(true);};});});
+    }).catch(function(){return false;});
+  }catch(e){return Promise.resolve(false);}
+}
+function snapLatest(){return snapOpen().then(function(db){return new Promise(function(res,rej){
+  var rq=db.transaction("snaps","readonly").objectStore("snaps").openCursor(null,"prev");
+  rq.onsuccess=function(){var c=rq.result;res(c?c.value:null);};rq.onerror=function(){rej(rq.error);};});}).catch(function(){return null;});}
+function snapInfo(){snapLatest().then(function(s){var e=$("snap-info");if(!e)return;
+  e.textContent=s?("آخر لقطة تلقائية: "+new Date(s.at).toLocaleString("en-GB")):"مفيش لقطات تلقائية لسه";});}
+setTimeout(function(){snapTake();},5000);
+setInterval(function(){snapTake();},21600000);
+setTimeout(snapInfo,6000);
+window.addEventListener("beforeunload",function(e){try{
+  var n=0;KINDS.forEach(function(k){n+=Object.keys(DIRTY[k]||{}).length;});
+  if(n||(typeof SH!=="undefined"&&SH&&SH.dirty)){e.preventDefault();e.returnValue="";}}catch(_){}});
+$("bk-snap").addEventListener("click",function(){
+  snapLatest().then(function(s){
+    if(!s){toast("مفيش لقطة تلقائية على الجهاز ده",true);return;}
+    if(!confirm("استرجاع حالة "+new Date(s.at).toLocaleString("en-GB")+" ("+s.keys+" مفاتيح)؟ أي تغييرات بعد اللقطة دي هتضيع."))return;
+    snapTake().then(function(){
+      try{
+        Object.keys(localStorage).filter(function(k){return k.indexOf(K)===0;}).forEach(function(k){localStorage.removeItem(k);});
+        Object.keys(s.items).forEach(function(k){try{localStorage.setItem(k,s.items[k]);}catch(e){}});
+      }catch(e){}
+      location.reload();
+    });
+  });
+});
 (async function(){
   var c=null;try{c=window.KRT&&window.KRT.use?await window.KRT.use("db"):null;}catch(e){c=null;}
   try{assetsNS=await window.KRT.use("assets");}catch(e){assetsNS=null;}
   try{dlNS=await window.KRT.use("downloads");}catch(e){dlNS=null;}
-  try{sampleFn=await window.KRT.use("sample");}catch(e){sampleFn=null;}try{renderAgent();}catch(e){}
+  try{sampleFn=await window.KRT.use("sample");}catch(e){sampleFn=null;}if(sampleFn){sampleFn=(function(raw){return function(p,o){try{p=krtRedact(p);}catch(e){}return raw(p,o);};})(sampleFn);}try{renderAgent();}catch(e){}
   $("bk-dl").hidden=!dlNS;$("mo-csv").hidden=!dlNS;
   if(SH&&!$("v-sheet").hidden){$("ai-wrap").hidden=!sampleFn;renderPhotos();}
   db=c;if(!db){online=false;status();return;}
@@ -4577,6 +4655,7 @@ renderAll();
 #v-sheet .blk-h.tog-h .tog-i{margin-inline-start:auto;font-size:.8rem;color:var(--muted);transition:transform .18s}
 #v-sheet .blk.closed > *:not(.blk-h){display:none!important}
 #v-sheet .blk.closed .blk-h.tog-h .tog-i{transform:rotate(-90deg)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 <script>(function(){
   var def = {0:true,1:true,2:true,3:false,4:false};

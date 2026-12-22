@@ -55,7 +55,7 @@
   gate.innerHTML =
     '<div class="kg-ph" aria-hidden="true"><div style="background-image:url(img/suit-wide.jpg)"></div><div style="background-image:url(img/scrubs-wide.jpg)"></div></div>' +
     '<div class="kg-sh" aria-hidden="true"></div><canvas id="kg-cv" aria-hidden="true"></canvas><div class="kg-ring" aria-hidden="true"></div>' +
-    '<div class="kg-in"><div class="kg-card"><div class="kg-logo" aria-hidden="true"></div><h1>د. كريم الشوربجي</h1><div class="kg-sub">DERMATOLOGY &amp; ANDROLOGY</div><div class="kg-div"></div>' +
+    '<div class="kg-in"><div class="kg-card"><div class="kg-logo" aria-hidden="true"></div><h1>د. كريم الشوربجي</h1><div class="kg-sub">Specialist of Dermatology &amp; Andrology</div><div class="kg-div"></div>' +
     '<form id="krt-f" autocomplete="on"><p>أهلاً بيك، سجّل دخول عشان تفتح نظام العيادة</p>' +
     '<input id="krt-em" type="email" placeholder="الإيميل" autocomplete="username" required>' +
     '<input id="krt-pw" type="password" placeholder="كلمة السر" autocomplete="current-password" required>' +

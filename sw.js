@@ -1,14 +1,12 @@
 /* Clinic OS service worker — offline shell + runtime caching.
    Strategy: navigations are network-first (so a new deploy is picked up online),
    static assets are stale-while-revalidate, and API traffic is never cached. */
-const V = "krt-clinic-v1";
+const V = "krt-clinic-v2";
 const CORE = ["./index.html", "./rt.js", "./config.js", "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png"];
-const CROSS = [
-  "https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js",
-  "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js",
-  "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"
-];
+  "./icons/icon-192.png", "./icons/icon-512.png", "./fonts.css",
+  "./vendor/firebase/firebase-app-compat.js", "./vendor/firebase/firebase-auth-compat.js",
+  "./vendor/firebase/firebase-firestore-compat.js", "./vendor/html2canvas.min.js"];
+const CROSS = []; // Firebase SDK is self-hosted under ./vendor now (same-origin, in CORE)
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(V).then(function (c) {
@@ -30,8 +28,7 @@ self.addEventListener("activate", function (e) {
 });
 
 function cacheable(u) {
-  return u.hostname === "www.gstatic.com" || u.hostname === "fonts.googleapis.com" ||
-    u.hostname === "fonts.gstatic.com" || u.hostname === self.location.hostname;
+  return u.hostname === self.location.hostname;
 }
 
 self.addEventListener("fetch", function (e) {

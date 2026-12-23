@@ -59,9 +59,8 @@ html[dir=rtl] .ck-t b,html[dir=rtl] .ck-t small{text-align:right}
 #sh-hist>.hv.hv-ses::before{border-color:var(--teal)}
 </style></head><body><div id="lx-bg" aria-hidden="true"><i></i><i></i><i></i><s></s><b></b><u style="left:8%;bottom:5%;animation-duration:22s;animation-delay:-3s"></u><u style="left:19%;bottom:0%;animation-duration:30s;animation-delay:-11s"></u><u style="left:33%;bottom:10%;animation-duration:26s;animation-delay:-7s"></u><u style="left:47%;bottom:2%;animation-duration:34s;animation-delay:-19s"></u><u style="left:58%;bottom:8%;animation-duration:24s;animation-delay:-5s"></u><u style="left:71%;bottom:0%;animation-duration:29s;animation-delay:-15s"></u><u style="left:84%;bottom:6%;animation-duration:27s;animation-delay:-9s"></u><u style="left:93%;bottom:3%;animation-duration:32s;animation-delay:-21s"></u><u style="left:26%;bottom:4%;animation-duration:36s;animation-delay:-25s"></u><u style="left:64%;bottom:1%;animation-duration:31s;animation-delay:-13s"></u></div>
 <title>عيادة د. كريم الشوربجي</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts.css">
 <style>
 /* Layout: the case sheet is a patient chart (right, RTL start) beside a running bill that stays in view — like a clinic receipt pad. */
 :root{
@@ -1219,9 +1218,9 @@ bdi,.bdi{unicode-bidi:isolate}
 <dialog id="dlg"><div id="dlg-body"></div></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
 <div id="rx-card-wrap" aria-hidden="true" style="position:fixed;left:-2000px;top:0;width:720px"></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="vendor/firebase/firebase-app-compat.js"></script>
+<script src="vendor/firebase/firebase-auth-compat.js"></script>
+<script src="vendor/firebase/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script src="rt.js?v=photos2"></script>
 <script>
@@ -3727,16 +3726,34 @@ function stockRows(){
     var dd=near?Math.round((dOf(near.exp)-dOf(today()))/864e5):null,lim=+SET.expDays||60;
     return{m:m,q:q,min:min,low:q<=min,val:Math.max(0,q)*uc(m),u30:consumption(mid,addD(-30)),exp:near?near.exp:"",lot:near?near.lot:"",expDays:dd,expSoon:near!=null&&left>0&&dd<=lim,expired:near!=null&&left>0&&dd<0};}).filter(Boolean).sort(function(a,b){return (a.low===b.low)?(a.m.n>b.m.n?1:-1):(a.low?-1:1);});
 }
+function editExpiry(mid){
+  var m=mat(mid);if(!m)return;
+  var lots=STK.filter(function(x){return x.mid===mid&&x.kind==="in"&&x.exp;}).sort(function(a,b){return a.exp<b.exp?-1:1;});
+  if(!lots.length){toast("مفيش تاريخ صلاحية مسجل للصنف ده");return;}
+  openDlg('<div class="card pad" style="max-width:440px"><h3 style="margin-top:0">تعديل الصلاحية — '+esc(m.n)+'</h3>'+
+    lots.map(function(x){return '<div class="row" style="margin:8px 0;align-items:center"><span class="m" style="flex:1">'+esc(x.lot||"بدون LOT")+' · '+esc(fmt2(x.qty))+' '+esc(m.u)+'</span><input type="date" data-exp-in="'+esc(x.id)+'" value="'+esc(x.exp)+'"></div>';}).join("")+
+    '<div class="row" style="margin-top:12px"><button class="btn p" type="button" id="exp-save">حفظ</button><button class="btn" type="button" id="exp-cancel">إلغاء</button></div></div>');
+  $("exp-cancel").addEventListener("click",closeDlg);
+  $("exp-save").addEventListener("click",function(){
+    var n=0;
+    qa("[data-exp-in]").forEach(function(inp){
+      var rec=STK.filter(function(x){return x.id===inp.getAttribute("data-exp-in");})[0];
+      if(rec&&rec.exp!==inp.value&&inp.value){var old=rec.exp;rec.exp=inp.value;saveRec("stock",rec);logAct("edit","stock","عدّلت صلاحية "+m.n+": من "+old+" لـ "+inp.value);n++;}
+    });
+    closeDlg();renderStock();toast(n?"اتعدلت صلاحية "+n+" دفعة ✓":"مفيش تغيير");
+  });
+}
 function renderStock(){
   var rows=stockRows();
   $("sk-n").textContent=rows.length;$("sk-val").textContent=fmt(rows.reduce(function(a,r){return a+r.val;},0));
   $("sk-low").textContent=rows.filter(function(r){return r.low;}).length;$("sk-use").textContent=fmt(rows.reduce(function(a,r){return a+r.u30*uc(r.m);},0))+" ج";
   $("sk-list").innerHTML=rows.length?rows.map(function(r){var packs=(+r.m.s||1)>1?(fmt2(r.q/(+r.m.s))+" عبوة"):"";
-    return '<tr><td><b>'+esc(r.m.n)+'</b><div class="m">'+esc(r.m.c)+'</div></td><td class="num"><b'+(r.low?' style="color:var(--red)"':'')+'>'+fmt2(r.q)+'</b> '+esc(r.m.u)+(r.exp?'<div class="m" style="'+(r.expSoon?'color:var(--red)':'')+'">Exp '+esc(fmtD(r.exp))+(r.lot?' · '+esc(r.lot):'')+'</div>':'')+'</td><td class="m num">'+packs+'</td><td class="num">'+fmt(r.val)+'</td><td class="num m">'+fmt2(r.u30)+' '+esc(r.m.u)+'</td><td>'+fcast(r)+(r.expired?'<span class="pill r">منتهي الصلاحية</span> ':r.expSoon?'<span class="pill a">الصلاحية باقي '+r.expDays+' يوم</span> ':'')+(r.low?'<span class="pill r">قرّب يخلص</span>':(r.expSoon?'':'<span class="pill t">تمام</span>'))+'</td></tr>';}).join("")
+    return '<tr><td><b>'+esc(r.m.n)+'</b><div class="m">'+esc(r.m.c)+'</div></td><td class="num"><b'+(r.low?' style="color:var(--red)"':'')+'>'+fmt2(r.q)+'</b> '+esc(r.m.u)+(r.exp?'<div class="m" style="'+(r.expSoon?'color:var(--red)':'')+'">Exp '+esc(fmtD(r.exp))+(r.lot?' · '+esc(r.lot):'')+'</div>':'')+'</td><td class="m num">'+packs+'</td><td class="num">'+fmt(r.val)+'</td><td class="num m">'+fmt2(r.u30)+' '+esc(r.m.u)+'</td><td>'+fcast(r)+(r.expired?'<button type="button" class="pill r" data-exp="'+esc(r.m.id)+'" title="اضغط لتعديل تاريخ الصلاحية">منتهي الصلاحية ✎</button> ':r.expSoon?'<button type="button" class="pill a" data-exp="'+esc(r.m.id)+'" title="اضغط لتعديل تاريخ الصلاحية">الصلاحية باقي '+r.expDays+' يوم ✎</button> ':'')+(r.low?'<span class="pill r">قرّب يخلص</span>':(r.expSoon?'':'<span class="pill t">تمام</span>'))+'</td></tr>';}).join("")
     :'<tr><td colspan="6" class="empty">لسه مفيش أصناف. اضغط «+ اشتريت ماتريال» أو «جرد» عشان تسجّل اللي عندك دلوقتي.</td></tr>';
   var mv=STK.slice().sort(function(a,b){return a.d<b.d?1:-1;}).slice(0,15);
   $("sk-moves").innerHTML=mv.length?mv.map(function(x){var m=mat(x.mid);return '<div class="card it" style="cursor:default"><div class="main"><div class="t">'+esc(m?m.n:"(اتمسح)")+' <span class="pill '+(x.qty>=0?"t":"r")+' num">'+(x.qty>=0?"+":"")+fmt2(x.qty)+' '+esc(m?m.u:"")+'</span></div><div class="m">'+esc(x.d)+' · '+(x.kind==="in"?"شراء":"جرد / تعديل")+(x.cost?" · "+fmt(x.cost)+" ج":"")+(x.note?" · "+esc(x.note):"")+'</div></div><button class="btn s d" type="button" data-sx="'+esc(x.id)+'">مسح</button></div>';}).join(""):'';
   qa("[data-sx]",$("sk-moves")).forEach(function(b){arm(b,function(){delRec("stock",b.getAttribute("data-sx"));});});
+  qa("[data-exp]",$("sk-list")).forEach(function(b){b.addEventListener("click",function(){editExpiry(b.getAttribute("data-exp"));});});
   try{renderSuppliers();$("qt-low-n").textContent=rows.filter(function(r){return r.low||r.expSoon;}).length;}catch(e){}
 }
 function stockDlg(kind){

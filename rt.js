@@ -2,6 +2,8 @@
    The app talks to it through KRT.use(name), so the app code itself stays the same. */
 (function () {
   var CFG = window.CLINIC_CFG || {}, FB = CFG.firebase || {}, LK = "ks3:", UK = "krt:uid";
+  var UILANG = "en";
+  try { var stored = JSON.parse(localStorage.getItem(LK + "uilang")); if (stored === "ar") UILANG = "ar"; } catch (e) {}
   var configured = !!(FB.apiKey && FB.projectId && window.firebase);
   var auth = null, fs = null, user = null, readyRes, ready = new Promise(function (r) { readyRes = r; });
 
@@ -55,12 +57,12 @@
   gate.innerHTML =
     '<div class="kg-ph" aria-hidden="true"><div style="background-image:url(img/suit-wide.jpg)"></div><div style="background-image:url(img/scrubs-wide.jpg)"></div></div>' +
     '<div class="kg-sh" aria-hidden="true"></div><canvas id="kg-cv" aria-hidden="true"></canvas><div class="kg-ring" aria-hidden="true"></div>' +
-    '<div class="kg-in"><div class="kg-card"><div class="kg-logo" aria-hidden="true"></div><h1>د. كريم الشوربجي</h1><div class="kg-sub">Specialist of Dermatology &amp; Andrology</div><div class="kg-div"></div>' +
-    '<form id="krt-f" autocomplete="on"><p>أهلاً بيك، سجّل دخول عشان تفتح نظام العيادة</p>' +
-    '<input id="krt-em" type="email" placeholder="الإيميل" autocomplete="username" required>' +
-    '<input id="krt-pw" type="password" placeholder="كلمة السر" autocomplete="current-password" required>' +
-    '<button type="submit" id="krt-go">دخول</button><button type="button" class="l" id="krt-fg">نسيت كلمة السر؟</button>' +
-    '<div class="e" id="krt-er" role="alert"></div></form><div id="krt-wait"><i></i>جاري الفتح…</div>' +
+    '<div class="kg-in"><div class="kg-card"><div class="kg-logo" aria-hidden="true"></div><h1>'+ (UILANG === "ar" ? "د. كريم الشوربجي" : "Dr. Karim Elshourbagy") +'</h1><div class="kg-sub">Specialist of Dermatology &amp; Andrology</div><div class="kg-div"></div>' +
+    '<form id="krt-f" autocomplete="on"><p>'+ (UILANG === "ar" ? "أهلاً بيك، سجّل دخول عشان تفتح نظام العيادة" : "Welcome. Sign in to open the clinic system") +'</p>' +
+    '<input id="krt-em" type="email" placeholder="'+ (UILANG === "ar" ? "الإيميل" : "Email") +'" autocomplete="username" required>' +
+    '<input id="krt-pw" type="password" placeholder="'+ (UILANG === "ar" ? "كلمة السر" : "Password") +'" autocomplete="current-password" required>' +
+    '<button type="submit" id="krt-go">'+ (UILANG === "ar" ? "دخول" : "Sign in") +'</button><button type="button" class="l" id="krt-fg">'+ (UILANG === "ar" ? "نسيت كلمة السر؟" : "Forgot password?") +'</button>' +
+    '<div class="e" id="krt-er" role="alert"></div></form><div id="krt-wait"><i></i>'+ (UILANG === "ar" ? "جاري الفتح…" : "Opening…") +'</div>' +
     '<div class="kg-ft">PRIVATE CLINIC SYSTEM</div></div></div>';
   document.body.appendChild(gate);
   (function dust() {
@@ -84,6 +86,12 @@
   function err(t) { $("krt-er").textContent = t || ""; }
   function authMsg(e) {
     var c = (e && e.code) || "";
+    if (UILANG === "en") {
+      if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return "Incorrect email or password.";
+      if (/too-many-requests/.test(c)) return "Too many attempts. Please wait and try again.";
+      if (/network/.test(c)) return "Network connection unavailable.";
+      return "Sign-in problem (" + c + ").";
+    }
     if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) return "الإيميل أو كلمة السر غلط.";
     if (/too-many-requests/.test(c)) return "محاولات كتير — استنى شوية وجرّب تاني.";
     if (/network/.test(c)) return "مفيش نت.";
@@ -112,8 +120,8 @@
     });
     $("krt-fg").addEventListener("click", function () {
       var em = $("krt-em").value.trim();
-      if (!em) { err("اكتب الإيميل الأول."); return; }
-      auth.sendPasswordResetEmail(em).then(function () { err("بعتنالك رسالة على الإيميل تغيّر منها كلمة السر."); }, function (x) { err(authMsg(x)); });
+      if (!em) { err(UILANG === "ar" ? "اكتب الإيميل الأول." : "Enter your email first."); return; }
+      auth.sendPasswordResetEmail(em).then(function () { err(UILANG === "ar" ? "بعتنالك رسالة على الإيميل تغيّر منها كلمة السر." : "Password reset instructions were sent to your email."); }, function (x) { err(authMsg(x)); });
     });
     auth.onAuthStateChanged(function (u) {
       if (!u) { gate.setAttribute("data-s", "form"); gate.hidden = false; if (user) { user = null; clearLocal(); location.reload(); } return; }
@@ -129,9 +137,9 @@
     var at = $("set-mode"); if (!at) return;
     var b = document.createElement("button");
     b.type = "button"; b.id = "krt-out"; b.className = "btn s ghost"; b.style.marginBottom = "10px";
-    b.textContent = "تسجيل خروج (" + (user.email || "") + ")";
+    b.textContent = (UILANG === "ar" ? "تسجيل خروج (" : "Sign out (") + (user.email || "") + ")";
     b.addEventListener("click", function () {
-      if (!confirm("تسجيل خروج؟ البيانات هتتمسح من الجهاز ده بس، وهتفضل محفوظة في حسابك.")) return;
+      if (!confirm(UILANG === "ar" ? "تسجيل خروج؟ البيانات هتتمسح من الجهاز ده بس، وهتفضل محفوظة في حسابك." : "Sign out? Local cached data will be removed; your account data remains saved.")) return;
       clearLocal(); try { localStorage.removeItem(UK); } catch (e) {}
       auth.signOut().then(function () { location.reload(); });
     });

@@ -483,6 +483,23 @@ dialog{border:0;border-radius:20px;box-shadow:0 24px 60px rgba(10,20,40,.25)}
 .bill{border-radius:20px}
 .bill .hd{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-bottom:0}
 .bill .hd .m{color:rgba(255,255,255,.75)}
+.bill .bd{background:var(--surface)}
+.bill .ft{gap:10px;padding:10px;background:var(--sunk)}
+.bill-section{border:1px solid var(--line2);border-radius:14px;background:var(--surface);padding:12px;display:grid;gap:9px}
+.bill-section-title{font-family:var(--f-display);font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.bill-totals{display:grid;gap:5px}
+.bill-totals .tot{min-height:28px;align-items:center}
+.bill-totals .tot.big{margin-top:4px;padding:10px 12px;border-radius:12px;background:var(--navy);color:#fff}
+.bill-totals .tot.big b{color:#fff}
+.bill-payment{grid-template-columns:1fr}
+.bill-payment input,.bill-payment select{min-height:42px}
+.bill-credit{padding:8px 10px;border:1px solid var(--line2);border-radius:10px}
+.bill-due{padding:8px 10px;border-radius:10px;background:var(--red-soft)}
+.bill-profit-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bill-profit-grid .tot{display:grid;gap:3px;padding:9px;border-radius:10px;background:var(--sunk)}
+.bill-profit-grid .tot b{font-size:1.05rem}
+#b-breakdown{line-height:1.8!important}
+@media(max-width:560px){.bill-profit-grid{grid-template-columns:1fr}}
 
 /* ===== theme v3: medical blue + teal (Sonamak spirit); gold stays only on the logo ===== */
 :root{--bg:#F2F6FC;--surface:#FFFFFF;--sunk:#EEF3FA;--ink:#0F1E3D;--muted:#5D6B86;--line:#DCE5F2;--line2:#E9EFF8;
@@ -529,6 +546,14 @@ dialog{border:0;border-radius:20px;box-shadow:0 24px 60px rgba(10,20,40,.25)}
 .case-step{border:0;border-radius:10px;background:transparent;color:var(--muted);padding:8px 6px;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;text-align:center}
 .case-step b{display:inline-grid;place-items:center;width:22px;height:22px;margin-inline-end:5px;border-radius:7px;background:var(--sunk);color:var(--teal);font-size:.72rem}
 .case-step:hover,.case-step.on{background:var(--teal-soft);color:var(--teal)}
+.sheet{grid-template-columns:minmax(0,1fr) 360px}
+.sheet>.card:first-child{border-radius:20px;overflow:hidden}
+.sheet .blk{padding:18px 20px}
+.sheet .blk+.blk{border-top:1px solid var(--line2)}
+.blk-h{min-height:34px}
+.blk-h h3{font-family:var(--f-display)}
+.sheet input,.sheet select,.sheet textarea{border:1px solid var(--line2)}
+.sheet input:focus,.sheet select:focus,.sheet textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold-soft)}
 .ses-param-primary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:12px;border:1px solid var(--line2);border-radius:14px;background:var(--sunk);margin-bottom:10px}
 .ses-param-primary .f{color:var(--ink)}
 .ses-param-primary input{min-height:42px;background:var(--surface)}
@@ -1018,16 +1043,30 @@ bdi,.bdi{unicode-bidi:isolate}
       <div class="hd"><b>حساب الزيارة</b><span class="m" id="b-clinic"></span></div>
       <div class="bd" id="bill-lines"></div>
       <div class="ft">
-        <label class="switch d10" id="b-d10-wrap"><input type="checkbox" id="b-d10"><span id="b-d10-l">خصم 10٪ على الزيارة كلها</span></label>
-        <div class="tot"><span>قبل الخصم</span><span class="num" id="b-list">0</span></div>
-        <div class="tot"><span>الخصم</span><span class="num red" id="b-disc">0</span></div>
-        <div class="tot big"><span>المطلوب</span><b class="num" id="b-total">0</b></div>
-        <div><label class="f" for="b-paid">المدفوع النهارده</label><input id="b-paid" type="number" step="50" placeholder="زي المطلوب"></div>
-        <div><label class="f" for="b-pm">طريقة الدفع</label><select id="b-pm"><option>كاش</option><option>InstaPay</option><option>فودافون كاش</option><option>كارت</option><option>تحويل بنكي</option></select></div>
-        <label class="switch" style="font-size:.84rem"><input type="checkbox" id="b-credit"><span>الباقي يتسجل على المريض (قسط)</span></label>
-        <div class="tot" id="b-due-row" hidden><span>الباقي عليه</span><b class="num red" id="b-due">0</b></div>
-        <div class="tot"><span>صافي جيبك من المكان</span><b class="num gold" id="b-net">0</b></div>
-        <div class="tot"><span>ربحك بعد تمن الماتريال</span><b class="num teal" id="b-profit">0</b></div><div class="m" id="b-breakdown" style="line-height:2;margin-top:2px"></div><div id="b-smart"></div>
+        <div class="bill-section bill-summary">
+          <label class="switch d10" id="b-d10-wrap"><input type="checkbox" id="b-d10"><span id="b-d10-l">خصم 10٪ على الزيارة كلها</span></label>
+          <div class="bill-totals">
+            <div class="tot"><span>قبل الخصم</span><span class="num" id="b-list">0</span></div>
+            <div class="tot"><span>الخصم</span><span class="num red" id="b-disc">0</span></div>
+            <div class="tot big"><span>المطلوب</span><b class="num" id="b-total">0</b></div>
+          </div>
+        </div>
+        <div class="bill-section bill-payment">
+          <div class="bill-section-title">الدفع والتحصيل</div>
+          <div><label class="f" for="b-paid">المدفوع النهارده</label><input id="b-paid" type="number" step="50" placeholder="زي المطلوب"></div>
+          <div><label class="f" for="b-pm">طريقة الدفع</label><select id="b-pm"><option>كاش</option><option>InstaPay</option><option>فودافون كاش</option><option>كارت</option><option>تحويل بنكي</option></select></div>
+          <label class="switch bill-credit" style="font-size:.84rem"><input type="checkbox" id="b-credit"><span>الباقي يتسجل على المريض (قسط)</span></label>
+          <div class="tot bill-due" id="b-due-row" hidden><span>الباقي عليه</span><b class="num red" id="b-due">0</b></div>
+        </div>
+        <div class="bill-section bill-profit">
+          <div class="bill-section-title">ملخص الربح</div>
+          <div class="bill-profit-grid">
+            <div class="tot"><span>صافي جيبك من المكان</span><b class="num gold" id="b-net">0</b></div>
+            <div class="tot"><span>ربحك بعد تمن الماتريال</span><b class="num teal" id="b-profit">0</b></div>
+          </div>
+          <div class="m" id="b-breakdown"></div>
+          <div id="b-smart"></div>
+        </div>
         <div class="m" id="b-note"></div>
         <button class="btn p" id="sh-save2" type="button" style="width:100%">حفظ الحالة</button>
       </div>
@@ -1330,7 +1369,25 @@ Object.assign(I18N,{"الصيدلية": "Pharmacy", "دليل العلاج": "Fo
 I18N["الإجراءات والجلسة"]="Procedures & session";
 I18N["تفاصيل إضافية للإعدادات"]="Advanced parameter details";
 I18N["بيانات إضافية للمريض"]="Additional patient details";
-var UILANG=lget("uilang","ar");
+Object.assign(I18N,{
+ "الاسم بالإنجليزي":"Name in English","التليفون":"Phone","السن":"Age","النوع":"Gender","ذكر":"Male","أنثى":"Female","رقم الملف":"File number","تاريخ الزيارة":"Visit date","المهنة":"Occupation","المكان":"Location",
+ "نوع البشرة":"Skin type","جه منين؟":"Referral source","تنبيهات قبل أي إجراء":"Alerts before procedures","حالة ذكورة حساسة":"Sensitive andrology case",
+ "التاريخ المرضي":"Medical history","الشكوى (C/O)":"Complaint (C/O)","الفحص (O/E) — الشكل، المكان، التوزيع، الديرموسكوب":"Examination (O/E) — morphology, location, distribution, dermoscopy",
+ "التحسن من آخر زيارة":"Improvement since last visit","مفيش":"None","أسوأ":"Worse","خف تماماً":"Fully resolved",
+ "التحاليل والفحوصات المطلوبة":"Investigations requested","تحاليل تانية…":"Other investigations…","الخطة / الروشتة":"Plan / prescription","+ قالب روشتة…":"+ Prescription template…","+ دواء":"+ Medication","احفظ كقالب":"Save as template",
+ "ميعاد المتابعة":"Follow-up date","أسبوع":"1 week","أسبوعين":"2 weeks","شهر":"1 month","ملاحظات الزيارة":"Visit notes","برنامج متابعة والتزام":"Follow-up and adherence program",
+ "الكشف والإجراءات":"Consultation & procedures","الكشف":"Consultation","كشف جلدية":"Dermatology consultation","كشف ذكورة":"Andrology consultation","متابعة":"Follow-up","أونلاين":"Online","من غير كشف":"No consultation",
+ "خدمات":"Services","باقات":"Packages","رد فعل الجلد":"Skin reaction","ملاحظات الجلسة":"Session notes","المناطق اللي اتعالجت":"Treated zones",
+ "الوش":"Face","الجسم قدام":"Front body","الجسم ورا":"Back body","الموافقة وتعليمات ما بعد الجلسة":"Consent & aftercare","تقييم المريض للزيارة:":"Patient visit rating:",
+ "تسجيل مضاعفة":"Log complication","تسجيل شكوى":"Log complaint","صور الحالة (قبل / بعد)":"Case photos (before / after)","قبل":"Before","بعد":"After",
+ "حساب الزيارة":"Visit account","المدفوع النهارده":"Paid today","زي المطلوب":"Same as due","طريقة الدفع":"Payment method","كاش":"Cash","الباقي يتسجل على المريض (قسط)":"Record balance on patient (installment)",
+ "الباقي عليه":"Patient balance","صافي جيبك من المكان":"Net to you at this location","ربحك بعد تمن الماتريال":"Profit after material cost","قبل الخصم":"Before discount","الخصم":"Discount","المطلوب":"Amount due",
+ "حفظ الحالة":"Save case","مسح ملف المريض":"Delete patient file","حالة جديدة":"New case","بيانات المريض":"Patient details","الإجراءات والجلسة":"Procedures & session",
+ "الرئيسية":"Home","الحجوزات":"Bookings","المواعيد":"Appointments","المرضى":"Patients","الأسعار":"Prices","المخزون":"Inventory","الصيدلية":"Pharmacy","الفلوس والتقارير":"Finance & reports","الإعدادات":"Settings"
+ ,"المزيد":"More","متصل الآن":"Connected now","المهنة · البشرة · الأمراض المزمنة · مصدر الإحالة":"Occupation · skin · medical conditions · referral source",
+ "HPI — بداية الحالة · مسارها · مدتها (Onset · Course · Duration)":"HPI — onset, course and duration","الدفع والتحصيل":"Payment & collection","ملخص الربح":"Profit summary"
+});
+var UILANG=lget("uilang","en");
 var I18=(function(){
   var AR=/[؀-ۿ]/,ARL="\\u0600-\\u06FF";
   function nz(s){return String(s).replace(/\s+/g," ").trim();}

@@ -17,10 +17,11 @@ service cloud.firestore {
     }
     match /bookings/{id} {
       allow read, update, delete: if owner();
-      allow create: if request.resource.data.keys().hasOnly(['msg','name','phone','branch','day','time','service','page','at'])
+      allow create: if request.resource.data.keys().hasOnly(['msg','name','phone','branch','day','time','service','page','status','branchId','at'])
         && request.resource.data.at == request.time
         && str('msg', 2000) && str('name', 120) && str('phone', 120) && str('branch', 120)
-        && str('day', 120) && str('time', 120) && str('service', 120) && str('page', 120);
+        && str('day', 120) && str('time', 120) && str('service', 120) && str('page', 120)
+        && str('status', 40) && str('branchId', 80);
     }
     match /{other=**} {
       allow read, write: if false;

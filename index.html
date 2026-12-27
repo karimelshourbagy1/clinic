@@ -384,6 +384,12 @@ dialog::backdrop{background:rgba(12,16,15,.55)}
 .cmp-l{left:8px}.cmp-r{right:8px}
 .cc-act{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
 .cc-act .act{border:1px solid var(--amber);background:var(--amber-soft);color:var(--amber);border-radius:99px;padding:5px 12px;font:inherit;font-size:.82rem;font-weight:600;cursor:pointer}
+.ops-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:8px;margin:12px 0}
+.ops-card{border:1px solid var(--line2);border-radius:14px;background:var(--surface);padding:12px 14px;box-shadow:var(--shadow);text-align:start;cursor:pointer;font:inherit;color:inherit;min-height:82px;display:grid;align-content:center}
+.ops-card:hover{border-color:var(--tl);transform:translateY(-1px)}
+.ops-card .k{color:var(--muted);font-size:.76rem}.ops-card .v{font-size:1.35rem;font-weight:700;line-height:1.25}.ops-card .m{font-size:.72rem;margin-top:3px}
+.ops-card.danger{border-inline-start:4px solid var(--red)}.ops-card.warn{border-inline-start:4px solid var(--amber)}.ops-card.ok{border-inline-start:4px solid var(--teal)}.ops-card.info{border-inline-start:4px solid var(--navy)}
+.lot-result{display:grid;gap:8px;margin-top:10px}
 .stars{display:flex;gap:2px}.stars button{border:0;background:none;font-size:1.3rem;color:var(--line);cursor:pointer;padding:0 2px;line-height:1}
 .stars button[aria-pressed="true"]{color:var(--gold)}
 .qual{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
@@ -719,6 +725,7 @@ bdi,.bdi{unicode-bidi:isolate}
     <div class="row"><button class="btn" id="h-appt" type="button">+ موعد</button><button class="btn gold" id="h-new" type="button">+ حالة جديدة</button></div>
   </div>
 
+  <div class="ops-grid" id="ops-grid" aria-label="ملخص التشغيل اليومي"></div>
 <div class="card agent" id="ag">
   <div class="ag-h"><span class="ag-ic" aria-hidden="true">✦</span><div style="flex:1;min-width:0"><h2>مساعدك الرقمي</h2><div class="m" id="ag-sub">بيراجع السيستم كل ما تفتحه ويقولك تعمل إيه النهارده</div></div>
     <div class="seg" id="ag-tab"><button type="button" data-v="rep" aria-pressed="true">تقرير النهارده</button><button type="button" data-v="wa" aria-pressed="false">ردود الواتساب</button></div></div>
@@ -1069,6 +1076,11 @@ bdi,.bdi{unicode-bidi:isolate}
     <div class="card stat"><div class="k">استهلاك آخر 30 يوم</div><div class="v num" id="sk-use">0</div></div>
   </div>
   <div class="tbl" style="margin-top:12px"><table class="ptbl"><thead><tr><th>الصنف</th><th>في المخزن</th><th>يعني</th><th>القيمة</th><th>اتسحب آخر 30 يوم</th><th></th></tr></thead><tbody id="sk-list"></tbody></table></div>
+  <div class="sec-h"><h2>تتبع دفعة Lot / Batch</h2><span class="m">استدعاء سريع للمريضات اللي استعملوا الدفعة</span></div>
+  <div class="card pad">
+    <div class="row"><div style="flex:1;min-width:220px"><label class="f" for="sk-lot-q">رقم الدفعة / LOT</label><input id="sk-lot-q" class="ltr" placeholder="مثال: A4B12"></div><button class="btn p" id="sk-lot-go" type="button">تتبع</button></div>
+    <div class="lot-result" id="sk-lot-result"></div>
+  </div>
   <div class="sec-h"><h2>الموردين</h2><span class="m">المشتريات والمدفوع والباقي ليهم</span></div><div class="list" id="sk-sup"></div>
   <div class="sec-h"><h2>آخر الحركات</h2></div><div class="list" id="sk-moves"></div>
 </section>
@@ -1344,10 +1356,22 @@ function saveSettings(){
   if(db){try{db.doc("catalog/settings").set({v:clone(SET),updatedAt:META.settings}).then(function(){toast("اتحفظ ✓");},function(e){toast("الإعدادات اتحفظت على الجهاز بس ("+((e&&e.code)||"خطأ")+")",true);});}catch(e){}}
 }
 function upsert(arr,o){var ix=-1;arr.forEach(function(x,i){if(x.id===o.id)ix=i;});if(ix>-1)arr[ix]=o;else arr.push(o);}
-function savePatient(p){stamp(p);upsert(PAT,p);lset("patients",PAT);markDirty("patients",p.id);push();refreshLists();}
+function savePatient(p){reconcilePackageLedger(p);stamp(p);upsert(PAT,p);lset("patients",PAT);markDirty("patients",p.id);push();refreshLists();}
 function saveDay(d){stamp(d);upsert(DAYS,d);lset("days",DAYS);markDirty("days",d.id);push();renderMoney();}
 function saveExp(x){stamp(x);upsert(EXP,x);lset("exp",EXP);markDirty("exp",x.id);push();refreshLists();}
-function saveRec(k,x){stamp(x);var a=kArr(k);upsert(a,x);lset(k,a);markDirty(k,x.id);push();refreshLists();}
+function saveRec(k,x){
+  var a=kArr(k),old=a.filter(function(y){return y.id===x.id;})[0];
+  stamp(x);upsert(a,x);lset(k,a);markDirty(k,x.id);
+  if(k==="appts"){
+    var label=(old?"عدّل حجز":"سجّل حجز")+" "+(x.name||"بدون اسم")+" · "+(x.d||"من غير يوم")+" "+(x.t||"");
+    if(typeof logAct==="function")logAct(old?"edit":"create",k,label,clone(x));
+  }
+  if(k==="stock"&&typeof logAct==="function"){
+    var m=mat(x.mid);
+    logAct(old?"edit":"create",k,(x.qty>=0?"حركة مخزن":"تعديل مخزن")+" "+(m?m.n:"صنف")+" · "+(x.qty>=0?"+":"")+fmt2(x.qty||0),clone(x));
+  }
+  push();refreshLists();
+}
 function delRec(k,id){var old=kArr(k).filter(function(x){return x.id===id;})[0];if(old&&typeof logAct==="function")logAct("del",k,"مسح "+({appts:"موعد",stock:"حركة مخزن",exp:"مصروف",days:"يوم",patients:"ملف"}[k]||k)+": "+(old.name||old.note||old.d||""),clone(old));var a=kArr(k).filter(function(x){return x.id!==id;});kSet(k,a);lset(k,a);markDirty(k,id);push();refreshLists();}
 function push(){
   if(!db||!uidv)return status();
@@ -1466,11 +1490,33 @@ function visitTotals(v){return itemsTotals(v.items||[],clinic(v.clinicId),v.paid
 function patPays(p){return (p.pays||[]).reduce(function(a,x){return a+(+x.amt||0);},0);}
 function patDue(p){return Math.max(0,(p.visits||[]).reduce(function(a,v){return a+visitTotals(v).due;},0)-patPays(p));}
 function patCourses(p){
-  var out=[],by={};
-  (p.visits||[]).forEach(function(v){(v.items||[]).forEach(function(it){if(it.pk&&+it.ses>0){var c={id:it.id,n:it.name.replace(/^باقة: /,""),ses:+it.ses,used:it.first?1:0,d:v.d,price:+it.price||0,mat1:it.ses?(+it.mat||0)/it.ses:0};by[it.id]=c;out.push(c);}});});
-  (p.visits||[]).forEach(function(v){(v.items||[]).forEach(function(it){if(it.course&&by[it.course])by[it.course].used++;});});
+  var out=[],by={},ledger=p.packageLedger||[];
+  (p.visits||[]).forEach(function(v){(v.items||[]).forEach(function(it){if(it.pk&&+it.ses>0){var c={id:it.id,n:it.name.replace(/^باقة: /,""),ses:+it.ses,used:0,d:v.d,price:+it.price||0,mat1:it.ses?(+it.mat||0)/it.ses:0};by[it.id]=c;out.push(c);}});});
+  ledger.filter(function(x){return x.kind==="sale";}).forEach(function(x){var c=by[x.courseId];if(!c){var pko=pack(x.packageId||"");c={id:x.courseId,n:x.name||((pko&&pko.n)||"باقة"),ses:+x.qty||0,used:0,d:x.d||"",price:+x.price||0,mat1:0};by[c.id]=c;out.push(c);}else c.ses=+x.qty||c.ses;if(x.name)c.n=x.name;if(x.price)c.price=+x.price;});
+  ledger.filter(function(x){return x.kind==="redeem";}).forEach(function(x){if(by[x.courseId])by[x.courseId].used++;});
+  if(!ledger.length){(p.visits||[]).forEach(function(v){(v.items||[]).forEach(function(it){if(it.course&&by[it.course])by[it.course].used++;});});}
+  ledger.filter(function(x){return x.kind==="adjust";}).forEach(function(x){if(by[x.courseId])by[x.courseId].ses=Math.max(0,by[x.courseId].ses+(+x.qty||0));});
+  if(ledger.length){out.forEach(function(c){var redeems=ledger.filter(function(x){return x.kind==="redeem"&&x.courseId===c.id;}).length;if(!redeems){(p.visits||[]).forEach(function(v){(v.items||[]).forEach(function(it){if(it.course===c.id)c.used++;if(it.pk&&it.id===c.id&&it.first)c.used++;});});}});}
   out.forEach(function(c){c.left=Math.max(0,c.ses-c.used);});
   return out;
+}
+function reconcilePackageLedger(p){
+  var l=p.packageLedger||[],ids={};
+  l.forEach(function(x){if(x&&x.id)ids[x.id]=1;});
+  (p.visits||[]).forEach(function(v){
+    (v.items||[]).forEach(function(it){
+      if(it.pk&&+it.ses>0){
+        var id="sale:"+it.id;
+        if(!ids[id])l.push({id:id,kind:"sale",courseId:it.id,packageId:it.pk,name:it.name||"",qty:+it.ses||0,price:+it.price||0,d:v.d||"",at:Date.now(),vid:v.vid||"",note:"حركة باقة تلقائية"});
+      }
+      if(it.course){
+        var rid="redeem:"+it.id;
+        if(!ids[rid])l.push({id:rid,kind:"redeem",courseId:it.course,qty:-1,d:v.d||"",at:Date.now(),vid:v.vid||"",note:"جلسة باقة"});
+      }
+    });
+  });
+  p.packageLedger=l;
+  return p;
 }
 function dailySettle(month){
   var out=[];
@@ -1546,6 +1592,42 @@ function renderPatients(){
   bindOpen($("c-list"));
 }
 $("c-q").addEventListener("input",renderPatients);
+function renderOpsStrip(){
+  var box=$("ops-grid");if(!box)return;
+  var t=today(),tod=APP.filter(function(a){return a.d===t&&a.st!=="cancel";});
+  var waiting=tod.filter(function(a){return a.st==="arrived";});
+  var inroom=tod.filter(function(a){return a.st==="inroom";});
+  var now=Date.now(),waits=waiting.map(function(a){var at=a.at||now;return Math.max(0,Math.round((now-at)/60000));}).sort(function(a,b){return a-b;});
+  var waitMed=waits.length?waits[Math.floor(waits.length/2)]:0;
+  var consentGap=0;
+  tod.forEach(function(a){
+    if(!a.pid)return;
+    var p=patById(a.pid);if(!p)return;
+    var v=a.vid?(p.visits||[]).filter(function(x){return x.vid===a.vid;})[0]:((p.visits||[]).filter(function(x){return x.d===t;})[0]||null);
+    if(!v)return;
+    var need=consKeys(v.items||[]),have=(v.cons||[]).filter(function(c){return !c.voidAt;}).map(function(c){return c.t;});
+    if(need.some(function(k){return have.indexOf(k)<0;}))consentGap++;
+  });
+  var overdue=0;
+  PAT.forEach(function(p){var v=lastVisit(p);if(v&&v.next&&v.next<t)overdue++;});
+  var stockRisk=stockRows().filter(function(r){return r.low||r.expSoon||r.expired;}).length;
+  var cards=[
+    {k:"الطابور",v:waiting.length+" انتظار",m:waits.length?(waitMed+" دقيقة متوسط الانتظار"):"لا يوجد انتظار",cls:waiting.length&&waitMed>20?"danger":"info",go:"v-appts"},
+    {k:"داخل الكشف",v:inroom.length+" حالة",m:inroom.length?"تحتاج المتابعة الآن":"غرفة الكشف فاضية",cls:inroom.length?"ok":"ok",go:"v-appts"},
+    {k:"موافقات ناقصة",v:consentGap,m:consentGap?"قبل بدء الإجراءات":"جاهز للإجراءات",cls:consentGap?"danger":"ok",go:"v-cases"},
+    {k:"متابعات متأخرة",v:overdue,m:overdue?"تحتاج اتصال أو تنظيم موعد":"لا يوجد متأخر",cls:overdue?"warn":"ok",go:"v-cases"},
+    {k:"مخاطر المخزون",v:stockRisk,m:stockRisk?"نقص أو صلاحية قريبة":"المخزون مضبوط",cls:stockRisk?"warn":"ok",go:"v-stock"}
+  ];
+  box.innerHTML=cards.map(function(c,i){
+    return '<button type="button" class="ops-card '+c.cls+'" data-ops="'+i+'"><span class="k">'+esc(c.k)+'</span><span class="v num">'+esc(c.v)+'</span><span class="m">'+esc(c.m)+'</span></button>';
+  }).join("");
+  qa("[data-ops]",box).forEach(function(b){b.addEventListener("click",function(){
+    var c=cards[+b.getAttribute("data-ops")];
+    if(c.go==="v-cases"){$("t-cases").click();cFilt="fu";setTimeout(renderPatients,20);}
+    else if(c.go==="v-appts")$("t-appts").click();
+    else if(c.go==="v-stock")$("t-stock").click();
+  });});
+}
 function renderHome(){
   var h=new Date().getHours();
   $("h-hi").textContent=h<12?"صباح الخير يا دكتور كريم":"مساء الخير يا دكتور كريم";
@@ -1559,6 +1641,7 @@ function renderHome(){
   $("h-net").textContent=fmt(m.net);
   var dueAll=PAT.reduce(function(a,p){return a+patDue(p);},0);$("h-due").textContent=fmt(dueAll);
   var lows=stockRows().filter(function(r){return r.low||r.expSoon;});$("h-low").textContent=lows.length;
+  try{renderOpsStrip();}catch(e){}
   var ses=todaySessions().filter(function(x){return !x.od||APP.some(function(a){return a.d===t0&&a.clinicId===x.c.id&&a.st!=="cancel";});}),nowM=new Date().getHours()*60+new Date().getMinutes();
   $("h-sched").innerHTML=ses.length?ses.map(function(x){var n=APP.filter(function(a){return a.d===t0&&a.clinicId===x.c.id&&a.st!=="cancel";}).length;
     var live=!!x.from&&nowM>=hm(x.from)-30&&nowM<(x.to?hm(x.to):hm(x.from)+120),past=x.to&&nowM>=hm(x.to);
@@ -1674,10 +1757,32 @@ function renderAcct(){
   $("sh-acct-s").innerHTML='<div class="stat"><div class="k">إجمالي اللي دفعه</div><div class="v num" style="font-size:1.15rem">'+fmt(paid)+'</div></div>'+
     '<div class="stat"><div class="k">الباقي عليه</div><div class="v num '+(due>0?"red":"")+'" style="font-size:1.15rem">'+fmt(due)+'</div></div>'+
     '<div class="stat"><div class="k">باقات</div><div class="v num" style="font-size:1.15rem">'+cr.length+'</div></div>';
-  $("sh-crs").innerHTML=cr.map(function(c){return '<span class="pill '+(c.left>0?"g":"")+'">'+esc(c.n)+' · '+c.used+'/'+c.ses+(c.left>0?' · باقي '+c.left:' · خلصت')+'</span>';}).join("");
+  reconcilePackageLedger(real);
+  $("sh-crs").innerHTML=cr.map(function(c){return '<button type="button" class="pill '+(c.left>0?"g":"")+'" data-crc="'+esc(c.id)+'">'+esc(c.n)+' · '+c.used+'/'+c.ses+(c.left>0?' · باقي '+c.left:' · خلصت')+'</button>';}).join("");
+  qa("[data-crc]",$("sh-crs")).forEach(function(b){b.addEventListener("click",function(){openPackageLedger(patById(p.id),b.getAttribute("data-crc"));});});
   $("sh-pays").innerHTML=(real.pays||[]).slice().sort(function(a,b){return a.d<b.d?1:-1;}).map(function(x){
     return '<div class="ln"><div class="main"><div class="t num">'+fmt(x.amt)+' ج</div><div class="m">'+esc(fmtD(x.d))+(x.note?" · "+esc(x.note):"")+'</div></div><button class="btn s d" type="button" data-px="'+esc(x.id)+'">مسح</button></div>';}).join("");
   qa("[data-px]",$("sh-pays")).forEach(function(b){arm(b,function(){var np=clone(patById(SH.p.id));np.pays=(np.pays||[]).filter(function(x){return x.id!==b.getAttribute("data-px");});savePatient(np);SH.p.pays=np.pays;renderAcct();});});
+}
+function openPackageLedger(p,cid){
+  reconcilePackageLedger(p);
+  var c=patCourses(p).filter(function(x){return x.id===cid;})[0];if(!c)return;
+  var l=(p.packageLedger||[]).filter(function(x){return x.courseId===cid;}).slice().sort(function(a,b){return (b.at||0)-(a.at||0);});
+  openDlg('<div class="dh"><div class="main"><h2>دفتر باقة — '+esc(c.n)+'</h2><div class="m">'+esc(p.name)+' · متبقي '+c.left+' من '+c.ses+' جلسة</div></div><button class="btn s ghost" type="button" id="pl-x">✕</button></div><div class="db">'+
+    '<div class="grid g2">'+fld("pl-adjust","تصحيح الجلسات","number",""," step=\"1\"")+fld("pl-note","سبب التصحيح","text","","")+'</div>'+
+    '<div class="list" style="margin-top:10px">'+(l.length?l.map(function(x){
+      var delta=x.kind==="sale"?+x.qty:x.kind==="redeem"?-1:(+x.qty||0),label=x.kind==="sale"?"شراء":x.kind==="redeem"?"استعمال":"تصحيح";
+      return '<div class="ln"><div class="main"><div class="t">'+esc(label)+' <span class="num '+(delta>0?"teal":"red")+'">'+(delta>0?"+":"")+delta+'</span></div><div class="m">'+esc(fmtD(x.d)+(x.note?" · "+x.note:""))+'</div></div></div>';
+    }).join(""):'<div class="m">مفيش حركات مسجلة بعد.</div>')+'</div>'+
+    '</div><div class="df"><button class="btn p" type="button" id="pl-save">حفظ التصحيح</button><button class="btn" type="button" id="pl-no">إلغاء</button></div>',function(){
+      $("pl-x").addEventListener("click",closeDlg);$("pl-no").addEventListener("click",closeDlg);
+      $("pl-save").addEventListener("click",function(){
+        var n=parseInt($("pl-adjust").value,10);if(!n){$("pl-adjust").focus();toast("اكتب تصحيح من غير صفر",true);return;}
+        if(!($("pl-note").value||"").trim()){toast("اكتب سبب التصحيح",true);$("pl-note").focus();return;}
+        var np=clone(p);np.packageLedger=(np.packageLedger||[]).concat([{id:"adjust:"+uid("pl"),kind:"adjust",courseId:cid,qty:n,d:today(),at:Date.now(),note:$("pl-note").value.trim()}]);
+        reconcilePackageLedger(np);savePatient(np);SH.p=clone(np);closeDlg();renderAcct();renderCourses();toast("دفتر الباقة اتعدل ✓");
+      });
+    });
 }
 $("sh-pay").addEventListener("click",function(){
   var real=patById(SH.p.id);if(!real)return;var due=patDue(real);
@@ -2057,6 +2162,7 @@ function saveSheet(){
     var oldV=(np.visits||[]).filter(function(x){return x.vid===nv.vid;})[0];if(oldV){var ot=visitTotals(oldV),nt=visitTotals(nv);if(Math.round(ot.gross)!==Math.round(nt.gross)||Math.round(ot.paid)!==Math.round(nt.paid))logAct("edit","patients","عدّلت حساب زيارة "+np.name+" ("+(nv.d||"")+"): من "+fmt(ot.gross)+" لـ "+fmt(nt.gross));}
     np.visits=(np.visits||[]).filter(function(x){return x.vid!==nv.vid;}).concat([nv]);
     SH.v.vid=nv.vid;savedV=true;
+    logAct(real?"edit":"create","patients",(real?"عدّل":"أضاف")+" ملف "+np.name+(nv.d?" · زيارة "+nv.d:""),clone(np));
   }
   if(v.clinicId)lset("lastClinic",v.clinicId);
   var vc=clinic(v.clinicId);
@@ -3581,7 +3687,15 @@ function photoCompare(){var ph=(SH.p.photos||[]).filter(function(x){return x.tag
 
 /* ================= SCHEDULING EXTRAS ================= */
 function isUpSt(s){return s==="booked"||s==="confirmed";}
-function waitlistFor(a){return APP.filter(function(x){return x.wl&&x.id!==a.id&&(x.st==="req"||isUpSt(x.st))&&(!a.clinicId||!x.clinicId||x.clinicId===a.clinicId)&&(!x.d||x.d>a.d);});}
+function waitlistFor(a){
+  return APP.filter(function(x){
+    if(!x.wl||x.id===a.id||(x.st!=="req"&&!isUpSt(x.st)))return false;
+    if(a.clinicId&&x.clinicId&&x.clinicId!==a.clinicId)return false;
+    if(!x.d||x.d>a.d)return true;
+    if(x.d===a.d&&!x.t)return true;
+    return !!x.d&&x.d===a.d&&!!x.t&&!!a.t&&hm(x.t)>=hm(a.t);
+  });
+}
 function offerWaitlist(a){if(!a||!a.d)return;var l=waitlistFor(a);if(!l.length)return;var c=clinic(a.clinicId);
   setTimeout(function(){openDlg('<div class="dh"><div class="main"><h2>اتفضى ميعاد — بلّغ قائمة الانتظار</h2><div class="m">'+esc(dLbl(a.d)+(a.t?" · "+t12(a.t):"")+(c?" · "+c.name:""))+'</div></div><button class="btn s ghost" type="button" id="wl-x">✕</button></div><div class="db"><div class="list">'+
     l.map(function(x){var w=waLink(x.phone,tpl("slotfree",{"الاسم":x.name,"اليوم":dLbl(a.d),"الساعة":t12(a.t)||"","المكان":c?c.name:""}));return '<div class="it" style="cursor:default"><div class="main"><div class="t">'+esc(x.name)+'</div><div class="m">'+esc((x.d?"محجوز "+dShort(x.d):"طلب من غير ميعاد")+(x.svc?" · "+x.svc:""))+'</div></div>'+(w?'<a class="btn s" href="'+esc(w)+'" target="_blank" rel="noopener">بلّغه</a>':'')+'</div>';}).join("")+
@@ -3689,7 +3803,7 @@ function pushLog(l){if(!db||!uidv)return;var size=0,items=[];(l||logs()).forEach
   try{db.doc("data/users/"+uidv+"/clinic/meta/log").set({items:clone(items),updatedAt:Date.now()}).catch(function(){});}catch(e){}}
 function pullLog(){if(!db||!uidv)return;try{db.doc("data/users/"+uidv+"/clinic/meta/log").get().then(function(s){if(!s.exists)return;var r=(s.data()||{}).items||[],l=logs(),ids={};l.forEach(function(x){ids[x.id]=1;});
   var add=r.filter(function(x){return !ids[x.id];}).map(clone);if(add.length){l=l.concat(add).sort(function(a,b){return b.at-a.at;}).slice(0,400);lset("auditlog",l);}}).catch(function(){});}catch(e){}}
-function renderLog(){var l=logs();$("lg-list").innerHTML=l.length?l.slice(0,80).map(function(x,i){return '<div class="it" style="cursor:default"><div class="main"><div class="t">'+esc(x.label||"")+'</div><div class="m">'+esc(fmtDT(x.at))+" · "+({del:"مسح",edit:"تعديل",inc:"جودة",restore:"استرجاع"}[x.act]||x.act)+'</div></div>'+(x.act==="del"&&x.data?'<button class="btn s" type="button" data-lr="'+i+'">استرجاع</button>':'')+'</div>';}).join(""):'<div class="m">لسه مفيش حاجة.</div>';
+function renderLog(){var l=logs();$("lg-list").innerHTML=l.length?l.slice(0,80).map(function(x,i){return '<div class="it" style="cursor:default"><div class="main"><div class="t">'+esc(x.label||"")+'</div><div class="m">'+esc(fmtDT(x.at))+" · "+({del:"مسح",edit:"تعديل",create:"إضافة",inc:"جودة",restore:"استرجاع"}[x.act]||x.act)+'</div></div>'+(x.act==="del"&&x.data?'<button class="btn s" type="button" data-lr="'+i+'">استرجاع</button>':'')+'</div>';}).join(""):'<div class="m">لسه مفيش حاجة.</div>';
   qa("[data-lr]",$("lg-list")).forEach(function(b){b.addEventListener("click",function(){var x=logs()[+b.getAttribute("data-lr")];if(!x||!x.data)return;var r=clone(x.data);stamp(r);if(x.kind==="patients")savePatient(r);else saveRec(x.kind,r);logAct("restore",x.kind,"رجّعت: "+(x.label||"").replace(/^مسح /,""));renderLog();toast("اترجع ✓");});});}
 
 /* ================= EXPORT ================= */
@@ -3743,6 +3857,37 @@ function editExpiry(mid){
     closeDlg();renderStock();toast(n?"اتعدلت صلاحية "+n+" دفعة ✓":"مفيش تغيير");
   });
 }
+function lotTrace(){
+  var q=String($("sk-lot-q").value||"").trim().toLowerCase();
+  var out=$("sk-lot-result");
+  if(!q){out.innerHTML='<div class="m">اكتب رقم LOT الأول.</div>';return;}
+  var purchases=STK.filter(function(x){return x.kind==="in"&&String(x.lot||"").toLowerCase().indexOf(q)>-1;});
+  var uses=[];
+  PAT.forEach(function(p){
+    (p.visits||[]).forEach(function(v){
+      (v.items||[]).forEach(function(it){
+        var rec=it.rec||{};
+        if(String(rec.lot||"").toLowerCase().indexOf(q)>-1){
+          uses.push({p:p,v:v,it:it});
+        }
+      });
+    });
+  });
+  if(!purchases.length&&!uses.length){out.innerHTML='<div class="empty card">مفيش دفعة بهذا الرقم مسجلة في المشتريات أو زيارات المرضى.</div>';return;}
+  var html="";
+  if(purchases.length){
+    html+='<div class="sec-h" style="margin:4px 0 6px"><h2>المشتريات والدفعة</h2></div>';
+    html+=purchases.map(function(x){var m=mat(x.mid);return '<div class="it" style="cursor:default"><div class="main"><div class="t">'+esc(m?m.n:"صنف")+' · LOT '+esc(x.lot||"")+'</div><div class="m">'+esc(fmtD(x.d)+" · "+fmt2(+x.qty||0)+" "+(m?m.u:"")+" · Exp "+fmtD(x.exp)+(x.sup?" · "+x.sup:""))+'</div></div></div>';}).join("");
+  }
+  if(uses.length){
+    html+='<div class="sec-h" style="margin:8px 0 6px"><h2>المرضى الذين استعملوا الدفعة</h2><span class="pill r num">'+uses.length+' استخدام</span></div>';
+    html+=uses.slice(0,150).map(function(x){
+      return '<button class="it" type="button" data-lot-p="'+esc(x.p.id)+'"><div class="main"><div class="t">'+esc(x.p.name||"بدون اسم")+'</div><div class="m">'+esc((x.p.fileNo||"")+" · "+(x.v.d||"")+" · "+(x.it.name||"")+" · LOT "+((x.it.rec||{}).lot||""))+'</div></div><span class="pill g">افتح الملف</span></button>';
+    }).join("");
+  }
+  out.innerHTML=html;
+  qa("[data-lot-p]",out).forEach(function(b){b.addEventListener("click",function(){openSheet(b.getAttribute("data-lot-p"));});});
+}
 function renderStock(){
   var rows=stockRows();
   $("sk-n").textContent=rows.length;$("sk-val").textContent=fmt(rows.reduce(function(a,r){return a+r.val;},0));
@@ -3785,6 +3930,8 @@ function stockDlg(kind){
 }
 $("st-in").addEventListener("click",function(){stockDlg("in");});
 $("st-adj").addEventListener("click",function(){stockDlg("adj");});
+$("sk-lot-go").addEventListener("click",lotTrace);
+$("sk-lot-q").addEventListener("keydown",function(e){if(e.key==="Enter")lotTrace();});
 
 /* ================= PHOTOS ================= */
 var PH_T={before:"قبل",after:"بعد",other:"متابعة",lab:"تحاليل",doc:"تقرير",cons:"إقرار"};

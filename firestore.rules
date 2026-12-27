@@ -4,7 +4,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function owner() {
-      return request.auth != null && request.auth.token.email in ['karimelshourbagy1@github.io'];
+      return request.auth != null && request.auth.token.email in ['accentrosandro@gmail.com'];
     }
     function str(k, n) {
       return !(k in request.resource.data) || (request.resource.data[k] is string && request.resource.data[k].size() <= n);

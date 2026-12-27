@@ -1544,6 +1544,19 @@ function vsorted(p){return (p.visits||[]).slice().sort(function(a,b){return (b.d
 function lastVisit(p){return vsorted(p)[0]||null;}
 function nextFile(){var mx=0;PAT.forEach(function(p){var m=/(\d+)/.exec(p.fileNo||"");if(m)mx=Math.max(mx,+m[1]);});return "KS-"+String(mx+1).padStart(4,"0");}
 function patById(id){return PAT.filter(function(p){return p.id===id;})[0]||null;}
+function isAndrologySensitive(p){
+  if(!p)return false;
+  if((p.flags||[]).indexOf("حالة ذكورة حساسة")>-1)return true;
+  return (p.visits||[]).some(function(v){
+    var items=(v.items||[]).map(function(it){return String(it.name||"")+" "+String(it.sid||"")+" "+String(it.pk||"");}).join(" ");
+    var text=String(v.ddx||v.pdx||v.s||"")+" "+items+" "+String(v.note||"");
+    return /ذكورة|اندرويد?جي|duplex|intracavernosal|penile|قضيب|انتصاب|ضعف الانتصاب|سرعة القذف|تأخر الإنجاب/i.test(text);
+  });
+}
+function canAccessClinicalPatient(p){
+  var role=roleId();
+  return role==="owner"||!isAndrologySensitive(p);
+}
 function patPaid(p){return (p.visits||[]).reduce(function(a,v){return a+visitTotals(v).paid;},0)+patPays(p);}
 function isMob(){return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent||"");}
 /* desktop: WhatsApp Web keeps emojis; the Windows app turns them into "?" — so "app" mode strips them */
@@ -1561,12 +1574,12 @@ function waLink(phone,text){
 }
 /* one reusable WhatsApp Web tab instead of a new tab per message */
 document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="https://web.whatsapp.com"]');if(a)a.target="kswa";},true);
-var FLAGS=["حمل / رضاعة","مضادات تجلط / سيولة","جدرة (Keloid)","روأكيوتان آخر 6 شهور","هربس متكرر","حساسية من البنج","تكيس مبايض","غدة درقية","مناعة / كورتيزون"];
+var FLAGS=["حمل / رضاعة","مضادات تجلط / سيولة","جدرة (Keloid)","روأكيوتان آخر 6 شهور","هربس متكرر","حساسية من البنج","تكيس مبايض","غدة درقية","مناعة / كورتيزون","حالة ذكورة حساسة"];
 
 /* ---------------- CASES (home) ---------------- */
 function patRow(p,right){
   var v=lastVisit(p),c=v?clinic(v.clinicId):null;
-  var tags=((p.allergy||"").trim()&&!/^(لا|لا يوجد|مفيش|no|none|nil)$/i.test((p.allergy||"").trim())?'<span class="pill r">حساسية</span> ':'')+(isVip(p)?'<span class="pill g">VIP</span> ':'')+(p.dm==="yes"?'<span class="pill r">DM</span> ':'')+(p.htn==="yes"?'<span class="pill r">HTN</span> ':'');
+  var tags=((p.allergy||"").trim()&&!/^(لا|لا يوجد|مفيش|no|none|nil)$/i.test((p.allergy||"").trim())?'<span class="pill r">حساسية</span> ':'')+(isVip(p)?'<span class="pill g">VIP</span> ':'')+(p.dm==="yes"?'<span class="pill r">DM</span> ':'')+(p.htn==="yes"?'<span class="pill r">HTN</span> ':'')+(isAndrologySensitive(p)?'<span class="pill r">🔒 ذكورة</span> ':'');
   return '<button class="it" type="button" data-id="'+esc(p.id)+'"><div class="main"><div class="t">'+esc(p.name||"بدون اسم")+' '+tags+'</div>'+
     '<div class="m">'+esc([p.fileNo,p.age,p.phone].filter(Boolean).join(" · "))+'</div>'+
     '<div class="m">'+(v?esc((v.d||"بدون تاريخ")+" · "+(v.ddx||v.s||"—")+(c?" · "+c.name:"")):"مفيش زيارات")+'</div></div>'+
@@ -1587,6 +1600,7 @@ function renderPatients(){
   qa("[data-f]",$("c-filt")).forEach(function(b){b.addEventListener("click",function(){cFilt=b.getAttribute("data-f");renderPatients();});});
   var q=norm($("c-q").value),t0=today();
   var list=PAT.filter(function(p){
+    if(!canAccessClinicalPatient(p))return false;
     if(q){var hay=[p.name,p.nameEn,p.phone,p.fileNo,p.allergy,p.addr,p.job].concat((p.visits||[]).map(function(v){return [v.ddx,v.exam,(v.items||[]).map(function(it){return it.name+" "+((it.rec||{}).lot||"");}).join(" ")].join(" ");})).join(" ");if(norm(hay).indexOf(q)<0)return false;}
     if(cFilt==="due")return patDue(p)>0;
     if(cFilt==="crs")return patCourses(p).some(function(c){return c.left>0;});
@@ -1663,8 +1677,14 @@ function renderHome(){
   fu.sort(function(a,b){return a.n>b.n?1:-1;});
   $("h-fu").innerHTML=fu.length?fu.slice(0,10).map(function(x){var l=waLink(x.p.phone,tpl("fu",{"الاسم":x.p.name,"اليوم":x.n}));
     return '<div class="card it" style="cursor:default"><div class="main"><div class="t">'+esc(x.p.name)+'</div><div class="m">'+esc(x.n)+(x.n<t0?" · فات":" · النهاردة")+'</div></div><div class="row">'+
-      (l?'<a class="btn s" href="'+esc(l)+'" target="_blank" rel="noopener">واتساب</a>':'')+'<button class="btn s" type="button" data-id="'+esc(x.p.id)+'">الملف</button></div></div>';}).join(""):'<div class="empty card">مفيش متابعات متأخرة.</div>';
+      (l?'<a class="btn s" href="'+esc(l)+'" target="_blank" rel="noopener">واتساب</a>':'')+'<button class="btn s" type="button" data-fud="'+esc(x.p.id)+'">تمت المتابعة</button>'+'<button class="btn s" type="button" data-id="'+esc(x.p.id)+'">الملف</button></div></div>';}).join(""):'<div class="empty card">مفيش متابعات متأخرة.</div>';
   bindOpen($("h-fu"));
+  qa("[data-fud]",$("h-fu")).forEach(function(b){b.addEventListener("click",function(){
+    var p=patById(b.getAttribute("data-fud"));if(!p)return;var np=clone(p),vs=vsorted(np);
+    if(!vs.length)return;
+    vs[0].next="";
+    savePatient(np);toast("اتسجلت المتابعة ✓");renderHome();
+  });});
   var tmr=APP.filter(function(a){return a.d===tm&&a.st!=="cancel";}).sort(apSort);
   $("h-tmr").innerHTML=tmr.length?tmr.map(function(a){var c=clinic(a.clinicId),l=waLink(a.phone,apMsg(a));
     return '<div class="card it" style="cursor:default"><div class="main"><div class="t">'+esc(a.t||"")+' · '+esc(a.name)+'</div><div class="m">'+esc(c?c.name:"")+(a.note?" · "+esc(a.note):"")+'</div></div>'+(a.st==="confirmed"?'<span class="pill t">أكّد ✓</span>':'<div class="row">'+(l?'<a class="btn s" href="'+esc(l)+'" target="_blank" rel="noopener">ابعت تذكير</a>':'<span class="m">مفيش رقم</span>')+'<button class="btn s" type="button" data-cf="'+esc(a.id)+'">أكّد</button></div>')+'</div>';}).join(""):'<div class="empty card">مفيش مواعيد بكرة.</div>';
@@ -1697,6 +1717,7 @@ function blankVisit(){
 }
 function openSheet(pid,vid,ap){
   var p=pid?patById(pid):null;
+  if(p&&!canAccessClinicalPatient(p)){toast("ملف ذكورة حساس — متاح للطبيب فقط",true);return;}
   var pp=p?clone(p):{id:null,fileNo:nextFile(),name:"",phone:"",age:"",sex:"",fitz:"",complaint:"",history:"",notes:"",dm:"",htn:"",flags:[],visits:[],createdAt:Date.now()};
   if(!pp.sex&&pp.age){if(/أنثى|انثى|female/i.test(pp.age))pp.sex="أنثى";else if(/ذكر|male/i.test(pp.age))pp.sex="ذكر";}
   var v=null;
@@ -3539,7 +3560,7 @@ function cmdK(){openDlg('<div class="ck"><div class="ck-in"><svg viewBox="0 0 24
   function draw(){var raw=$("ck-q").value.trim(),q=nqk(raw),h="";acts=[];sel=0;
     if(!q){h+='<div class="ck-h">اختصارات</div>'+row("＋","حالة جديدة","","",function(){ckGo(function(){$("btn-new").click();});});
       CK_TABS.forEach(function(t){h+=row("↗",t[1],"","",function(){ckGo(function(){showView(t[0]);if(t[0]==="v-pharm")renderPharm();});});});}
-    else{var ps=PAT.filter(function(p){return nqk(p.name).indexOf(q)>-1||nqk(p.nameEn).indexOf(q)>-1||String(p.phone||"").replace(/\D/g,"").indexOf(raw.replace(/\D/g,"")||"#")>-1||nqk(p.fileNo).indexOf(q)>-1;}).slice(0,8);
+    else{    var ps=PAT.filter(function(p){return canAccessClinicalPatient(p)&&(nqk(p.name).indexOf(q)>-1||nqk(p.nameEn).indexOf(q)>-1||String(p.phone||"").replace(/\D/g,"").indexOf(raw.replace(/\D/g,"")||"#")>-1||nqk(p.fileNo).indexOf(q)>-1);}).slice(0,8);
       if(ps.length){h+='<div class="ck-h">المرضى</div>';ps.forEach(function(p){var lv=(p.visits||[]).slice(-1)[0];h+=row("👤",esc(p.name),esc([p.nameEn&&p.nameEn!==p.name?p.nameEn:"",p.fileNo,p.phone,lv?lv.d:""].filter(Boolean).join(" · ")),"",function(){ckGo(function(){openSheet(p.id);});});});}
       var ss=SV.filter(function(s){return nqk(s.n).indexOf(q)>-1||nqk(s.c).indexOf(q)>-1;}).slice(0,6);
       if(ss.length){h+='<div class="ck-h">الخدمات والأسعار</div>';ss.forEach(function(s){h+=row("🏷",esc(s.n),esc(s.c||""),s.sug?fmt(s.sug)+" ج":"",function(){ckGo(function(){showView("v-price");});});});}
@@ -3661,7 +3682,7 @@ function renderAlert(){if(!SH)return;var p=SH.p,parts=[];
   renderClinicalSummary();
   var box=$("sh-alert");box.hidden=!((p.allergy||"").trim()||fl.length);box.innerHTML='<span aria-hidden="true">⚠️</span><div>'+parts.join(" · ")+'</div>';
   var ltv=$("sh-ltv");if(p.id){var real=patById(p.id)||p,sp=patSpent(real),n=(real.visits||[]).length,lv=lastVisitDate(real),rf=referrals(real);
-    ltv.innerHTML='<span class="pill'+(isVip(real)?' g':'')+'">'+(isVip(real)?"VIP · ":"")+'إجمالي '+fmt(sp)+' ج</span> <span class="pill">'+n+' زيارة</span>'+(lv?' <span class="pill">آخر زيارة '+esc(fmtD(lv))+'</span>':'')+(rf?' <span class="pill t">رشّح '+rf+'</span>':'')+(p.src?' <span class="pill">جه من: '+esc(srcName(p.src)||p.src)+'</span>':'');ltv.hidden=false;}else ltv.hidden=true;}
+    ltv.innerHTML=(isAndrologySensitive(real)?'<span class="pill r">🔒 ملف ذكورة حساس</span> ':'')+'<span class="pill'+(isVip(real)?' g':'')+'">'+(isVip(real)?"VIP · ":"")+'إجمالي '+fmt(sp)+' ج</span> <span class="pill">'+n+' زيارة</span>'+(lv?' <span class="pill">آخر زيارة '+esc(fmtD(lv))+'</span>':'')+(rf?' <span class="pill t">رشّح '+rf+'</span>':'')+(p.src?' <span class="pill">جه من: '+esc(srcName(p.src)||p.src)+'</span>':'');ltv.hidden=false;}else ltv.hidden=true;}
 function fillProfile(){var p=SH.p;$("p-allergy").value=p.allergy||"";$("p-meds").value=p.meds||"";$("p-job").value=p.job||"";$("p-skincare").value=p.skincare||"";
   $("p-ref").value=p.ref||"";$("p-skin").innerHTML=SKIN.map(function(s){return '<button type="button" data-v="'+s+'" aria-pressed="'+(p.skin===s)+'">'+s+'</button>';}).join("");
   $("p-src").innerHTML=SRC.map(function(s){return '<button type="button" data-v="'+s[0]+'" aria-pressed="'+(p.src===s[0])+'">'+s[1]+'</button>';}).join("");

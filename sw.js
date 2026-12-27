@@ -1,7 +1,7 @@
 /* Clinic OS service worker — offline shell + runtime caching.
    Strategy: navigations are network-first (so a new deploy is picked up online),
    static assets are stale-while-revalidate, and API traffic is never cached. */
-const V = "krt-clinic-v3";
+const V = "krt-clinic-v4";
 const CORE = ["./index.html", "./rt.js", "./config.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./fonts.css",
   "./vendor/firebase/firebase-app-compat.js", "./vendor/firebase/firebase-auth-compat.js",

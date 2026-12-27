@@ -663,6 +663,9 @@ body{background:transparent}
 #v-home>.spread.lx-hb h1{font-size:1.55rem!important;line-height:1.25;margin:4px 0 6px;font-family:var(--f-display);background:linear-gradient(90deg,#F7E7C0,#D9B66F);-webkit-background-clip:text;background-clip:text;color:transparent}
 #v-home>.spread.lx-hb .m{color:rgba(243,238,228,.72);font-family:var(--f-body);font-size:.78rem}
 .lx-hb .lx-tag{display:inline-block;font-size:.66rem;letter-spacing:.22em;color:#D9B66F;margin-bottom:6px;font-family:var(--f-display)}
+.lx-hb .lx-name{display:block;font-family:var(--f-display);font-size:.92rem;font-weight:700;line-height:1.35;color:#F7E7C0;letter-spacing:.08em}
+.lx-hb .lx-specialty{display:block;margin-top:2px;font-family:var(--f-body);font-size:.68rem;line-height:1.5;color:rgba(243,238,228,.72);letter-spacing:.04em}
+.lx-hb .lx-heading{display:grid;gap:1px;margin-bottom:8px}
 .lx-hb .btn:not(.gold){background:rgba(255,255,255,.06);border-color:rgba(217,182,111,.4);color:#F3EEE4}
 .lx-ph{position:absolute!important;z-index:1!important;left:18px;bottom:16px;width:178px;height:178px;border-radius:18px;overflow:hidden;border:1px solid rgba(217,182,111,.38);box-shadow:0 14px 34px rgba(0,0,0,.38);pointer-events:none}
 .lx-ph::after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);background:linear-gradient(135deg,rgba(217,182,111,.08),transparent 55%)}
@@ -756,7 +759,7 @@ bdi,.bdi{unicode-bidi:isolate}
 <!-- ========== HOME ========== -->
 <section id="v-home" role="tabpanel" aria-labelledby="t-home">
   <div class="spread lx-hb" style="margin-bottom:14px"><div class="lx-ph" aria-hidden="true"><img src="img/suit-cut.jpg" alt=""><img src="img/scrubs-cut.jpg" alt=""></div><span class="lx-line" aria-hidden="true"></span>
-    <div><span class="lx-tag" id="h-tag">DR. KARIM ELSHOURBAGY · CLINIC</span><h1 style="font-size:1.4rem" id="h-hi">أهلاً يا دكتور</h1><div class="m" id="h-date"></div></div>
+    <div><span class="lx-tag" id="h-tag">CLINIC</span><div class="lx-heading"><b class="lx-name" id="h-name">Dr. Karim Elshourbagy</b><span class="lx-specialty" id="h-specialty">Specialist of Dermatology &amp; Andrology</span></div><h1 style="font-size:1.4rem" id="h-hi">أهلاً يا دكتور</h1><div class="m" id="h-date"></div></div>
     <div class="row"><button class="btn" id="h-appt" type="button">+ موعد</button><button class="btn gold" id="h-new" type="button">+ حالة جديدة</button></div>
   </div>
 
@@ -1687,7 +1690,9 @@ function renderOpsStrip(){
 function renderHome(){
   var h=new Date().getHours();
   $("h-hi").textContent=UILANG==="en"?(h<12?"Good morning, Dr. Karim":"Welcome, Dr. Karim"):(h<12?"صباح الخير يا دكتور كريم":"مساء الخير يا دكتور كريم");
-  $("h-tag").textContent=UILANG==="en"?"DR. KARIM ELSHOURBAGY · SPECIALIST OF DERMATOLOGY & ANDROLOGY":"د. كريم الشوربجي · أخصائي الجلدية والتجميل والذكورة";
+  $("h-tag").textContent=UILANG==="en"?"CLINIC":"عيادة";
+  $("h-name").textContent=UILANG==="en"?"Dr. Karim Elshourbagy":"د. كريم الشوربجي";
+  $("h-specialty").textContent=UILANG==="en"?"Specialist of Dermatology & Andrology":"أخصائي الجلدية والتجميل والذكورة";
   var bs=$("brand-sub");if(bs)bs.textContent=UILANG==="en"?"Specialist of Dermatology & Andrology":"أخصائي الجلدية والتجميل والذكورة";
   $("h-date").textContent=(UILANG==="en"?new Date().toLocaleDateString("en-GB",{weekday:"long"}):WD[new Date().getDay()])+" "+fmtD(today());
   try{renderHero();}catch(e){}setTimeout(function(){try{renderAgent();}catch(e){}},0);

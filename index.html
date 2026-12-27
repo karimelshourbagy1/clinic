@@ -657,21 +657,24 @@ body{background:transparent}
 .sec-h h2::before{background:linear-gradient(180deg,#F0D79C,#9C7A35)}
 .qt:hover{border-color:var(--lx2);box-shadow:0 8px 24px rgba(184,146,74,.15)}
 /* home banner with the doctor's photos */
-#v-home>.spread.lx-hb{position:relative;overflow:hidden;min-height:230px;padding:28px 30px;padding-inline-end:min(250px,34%);border:1px solid rgba(217,182,111,.35);border-radius:20px;color:#F3EEE4;align-items:flex-end;
+#v-home>.spread.lx-hb{position:relative;overflow:hidden;min-height:210px;padding:28px 30px 28px 230px;display:flex;border:1px solid rgba(217,182,111,.35);border-radius:20px;color:#F3EEE4;align-items:center;
   background:radial-gradient(90% 140% at 100% 0%,rgba(217,182,111,.22),transparent 60%),linear-gradient(120deg,#0C0C0D 30%,#1E1A14);box-shadow:0 18px 40px rgba(0,0,0,.25)}
 #v-home>.spread.lx-hb>*{position:relative;z-index:2}
-#v-home>.spread.lx-hb h1{font-size:1.7rem!important;background:linear-gradient(90deg,#F7E7C0,#D9B66F);-webkit-background-clip:text;background-clip:text;color:transparent}
-#v-home>.spread.lx-hb .m{color:rgba(243,238,228,.72)}
+#v-home>.spread.lx-hb h1{font-size:1.55rem!important;line-height:1.25;margin:4px 0 6px;font-family:var(--f-display);background:linear-gradient(90deg,#F7E7C0,#D9B66F);-webkit-background-clip:text;background-clip:text;color:transparent}
+#v-home>.spread.lx-hb .m{color:rgba(243,238,228,.72);font-family:var(--f-body);font-size:.78rem}
 .lx-hb .lx-tag{display:inline-block;font-size:.66rem;letter-spacing:.22em;color:#D9B66F;margin-bottom:6px;font-family:var(--f-display)}
+.lx-hb .lx-name{display:block;font-family:var(--f-display);font-size:.92rem;font-weight:700;line-height:1.35;color:#F7E7C0;letter-spacing:.08em}
+.lx-hb .lx-specialty{display:block;margin-top:2px;font-family:var(--f-body);font-size:.68rem;line-height:1.5;color:rgba(243,238,228,.72);letter-spacing:.04em}
+.lx-hb .lx-heading{display:grid;gap:1px;margin-bottom:8px}
 .lx-hb .btn:not(.gold){background:rgba(255,255,255,.06);border-color:rgba(217,182,111,.4);color:#F3EEE4}
-.lx-ph{position:absolute!important;z-index:1!important;left:0;bottom:0;height:100%;aspect-ratio:569/640;pointer-events:none;
-  -webkit-mask:linear-gradient(to left,transparent,#000 35%);mask:linear-gradient(to left,transparent,#000 35%)}
-.lx-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;opacity:0;animation:lxFade 16s infinite}
+.lx-ph{position:absolute!important;z-index:1!important;left:18px;bottom:16px;width:178px;height:178px;border-radius:18px;overflow:hidden;border:1px solid rgba(217,182,111,.38);box-shadow:0 14px 34px rgba(0,0,0,.38);pointer-events:none}
+.lx-ph::after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);background:linear-gradient(135deg,rgba(217,182,111,.08),transparent 55%)}
+.lx-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;opacity:0;animation:lxFade 16s infinite}
 .lx-ph img:nth-child(2){animation-delay:8s}
 @keyframes lxFade{0%{opacity:0;transform:scale(1.06)}8%{opacity:1}50%{opacity:1}58%{opacity:0;transform:scale(1)}100%{opacity:0}}
 .lx-hb .lx-line{position:absolute;inset:auto 28px 0 28px;height:1px;background:linear-gradient(90deg,transparent,#D9B66F,transparent);z-index:2}
-@media(max-width:860px){#v-home>.spread.lx-hb{min-height:200px;padding:20px 18px;padding-inline-end:42%;flex-direction:column;align-items:stretch;justify-content:flex-end}
-  .lx-ph{height:100%}.lx-hb .row{flex-wrap:wrap}.lx-hb .lx-tag{font-size:.56rem;letter-spacing:.14em}#v-home>.spread.lx-hb h1{font-size:1.35rem!important}}
+@media(max-width:860px){#v-home>.spread.lx-hb{min-height:280px;padding:178px 18px 18px;flex-direction:column;align-items:flex-start;justify-content:flex-end}
+  .lx-ph{left:50%;bottom:auto;top:16px;width:150px;height:150px;transform:translateX(-50%)}.lx-hb .row{flex-wrap:wrap}.lx-hb .lx-tag{font-size:.56rem;letter-spacing:.14em}#v-home>.spread.lx-hb h1{font-size:1.35rem!important}}
 #v-home>.spread:first-child{border-inline-start:1px solid rgba(217,182,111,.35)}
 @media(max-width:860px){.lx-me{display:none}}
 .lx-on{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4ADE80;box-shadow:0 0 6px #4ADE80;margin-inline-end:5px;vertical-align:middle}
@@ -756,7 +759,7 @@ bdi,.bdi{unicode-bidi:isolate}
 <!-- ========== HOME ========== -->
 <section id="v-home" role="tabpanel" aria-labelledby="t-home">
   <div class="spread lx-hb" style="margin-bottom:14px"><div class="lx-ph" aria-hidden="true"><img src="img/suit-cut.jpg" alt=""><img src="img/scrubs-cut.jpg" alt=""></div><span class="lx-line" aria-hidden="true"></span>
-    <div><span class="lx-tag" id="h-tag">DR. KARIM ELSHOURBAGY · CLINIC</span><h1 style="font-size:1.4rem" id="h-hi">أهلاً يا دكتور</h1><div class="m" id="h-date"></div></div>
+    <div><span class="lx-tag" id="h-tag">CLINIC</span><div class="lx-heading"><b class="lx-name" id="h-name">Dr. Karim Elshourbagy</b><span class="lx-specialty" id="h-specialty">Specialist of Dermatology &amp; Andrology</span></div><h1 style="font-size:1.4rem" id="h-hi">أهلاً يا دكتور</h1><div class="m" id="h-date"></div></div>
     <div class="row"><button class="btn" id="h-appt" type="button">+ موعد</button><button class="btn gold" id="h-new" type="button">+ حالة جديدة</button></div>
   </div>
 
@@ -1686,8 +1689,10 @@ function renderOpsStrip(){
 }
 function renderHome(){
   var h=new Date().getHours();
-  $("h-hi").textContent=h<12?"صباح الخير يا دكتور كريم":"مساء الخير يا دكتور كريم";
-  $("h-tag").textContent=UILANG==="en"?"DR. KARIM ELSHOURBAGY · SPECIALIST OF DERMATOLOGY & ANDROLOGY":"د. كريم الشوربجي · أخصائي الجلدية والتجميل والذكورة";
+  $("h-hi").textContent=UILANG==="en"?(h<12?"Good morning, Dr. Karim":"Welcome, Dr. Karim"):(h<12?"صباح الخير يا دكتور كريم":"مساء الخير يا دكتور كريم");
+  $("h-tag").textContent=UILANG==="en"?"CLINIC":"عيادة";
+  $("h-name").textContent=UILANG==="en"?"Dr. Karim Elshourbagy":"د. كريم الشوربجي";
+  $("h-specialty").textContent=UILANG==="en"?"Specialist of Dermatology & Andrology":"أخصائي الجلدية والتجميل والذكورة";
   var bs=$("brand-sub");if(bs)bs.textContent=UILANG==="en"?"Specialist of Dermatology & Andrology":"أخصائي الجلدية والتجميل والذكورة";
   $("h-date").textContent=(UILANG==="en"?new Date().toLocaleDateString("en-GB",{weekday:"long"}):WD[new Date().getDay()])+" "+fmtD(today());
   try{renderHero();}catch(e){}setTimeout(function(){try{renderAgent();}catch(e){}},0);

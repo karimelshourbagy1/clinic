@@ -376,6 +376,14 @@ dialog::backdrop{background:rgba(12,16,15,.55)}
 .switch.d10{background:var(--gold-soft);border:1px solid var(--gold);border-radius:10px;padding:8px 10px;font-weight:600;font-size:.86rem}
 .alert{display:flex;gap:10px;align-items:flex-start;background:var(--red-soft);border:1px solid var(--red);color:var(--red);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:.92rem}
 .alert b{font-weight:700}
+.clinical-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-2px 0 12px}
+.clinical-summary .cs-card{border:1px solid var(--line2);border-radius:12px;background:var(--surface);padding:10px 12px;min-width:0}
+.clinical-summary .cs-card.danger{border-color:var(--red);background:var(--red-soft)}
+.clinical-summary .cs-card.warn{border-color:var(--amber);background:var(--amber-soft)}
+.clinical-summary .cs-card .k{font-size:.72rem;color:var(--muted);display:block;margin-bottom:3px}
+.clinical-summary .cs-card b{font-size:.86rem;line-height:1.55;display:block}
+.clinical-summary .cs-action{align-self:stretch;display:flex;align-items:center;justify-content:center;grid-column:1/-1}
+@media(max-width:760px){.clinical-summary{grid-template-columns:1fr}.clinical-summary .cs-action{grid-column:auto}}
 .cmp{position:relative;overflow:hidden;border-radius:10px;background:#000;line-height:0;max-height:60vh}
 .cmp img{width:100%;display:block;max-height:60vh;object-fit:contain}
 .cmp-top{position:absolute;inset:0}
@@ -825,6 +833,7 @@ bdi,.bdi{unicode-bidi:isolate}
     <button class="btn s" id="sh-rximg" type="button">روشتة كصورة</button>
   </div>
   <div id="sh-ltv" class="row" style="gap:6px;margin:-4px 0 10px" hidden></div>
+  <div class="clinical-summary" id="sh-summary" hidden></div>
   <div class="alert" id="sh-alert" role="alert" hidden></div>
   <div class="sheet">
     <div class="card">
@@ -1594,6 +1603,7 @@ function renderPatients(){
 $("c-q").addEventListener("input",renderPatients);
 function renderOpsStrip(){
   var box=$("ops-grid");if(!box)return;
+  var en=UILANG==="en";
   var t=today(),tod=APP.filter(function(a){return a.d===t&&a.st!=="cancel";});
   var waiting=tod.filter(function(a){return a.st==="arrived";});
   var inroom=tod.filter(function(a){return a.st==="inroom";});
@@ -1612,11 +1622,11 @@ function renderOpsStrip(){
   PAT.forEach(function(p){var v=lastVisit(p);if(v&&v.next&&v.next<t)overdue++;});
   var stockRisk=stockRows().filter(function(r){return r.low||r.expSoon||r.expired;}).length;
   var cards=[
-    {k:"الطابور",v:waiting.length+" انتظار",m:waits.length?(waitMed+" دقيقة متوسط الانتظار"):"لا يوجد انتظار",cls:waiting.length&&waitMed>20?"danger":"info",go:"v-appts"},
-    {k:"داخل الكشف",v:inroom.length+" حالة",m:inroom.length?"تحتاج المتابعة الآن":"غرفة الكشف فاضية",cls:inroom.length?"ok":"ok",go:"v-appts"},
-    {k:"موافقات ناقصة",v:consentGap,m:consentGap?"قبل بدء الإجراءات":"جاهز للإجراءات",cls:consentGap?"danger":"ok",go:"v-cases"},
-    {k:"متابعات متأخرة",v:overdue,m:overdue?"تحتاج اتصال أو تنظيم موعد":"لا يوجد متأخر",cls:overdue?"warn":"ok",go:"v-cases"},
-    {k:"مخاطر المخزون",v:stockRisk,m:stockRisk?"نقص أو صلاحية قريبة":"المخزون مضبوط",cls:stockRisk?"warn":"ok",go:"v-stock"}
+    {k:en?"Waiting room":"الطابور",v:waiting.length+(en?" waiting":" انتظار"),m:waits.length?(waitMed+(en?" min median wait":" دقيقة متوسط الانتظار")):(en?"No waiting patients":"لا يوجد انتظار"),cls:waiting.length&&waitMed>20?"danger":"info",go:"v-appts"},
+    {k:en?"In examination":"داخل الكشف",v:inroom.length+(en?" patient":" حالة"),m:inroom.length?(en?"Needs follow-up now":"تحتاج المتابعة الآن"):(en?"No patient in room":"غرفة الكشف فاضية"),cls:inroom.length?"ok":"ok",go:"v-appts"},
+    {k:en?"Missing consents":"موافقات ناقصة",v:consentGap,m:consentGap?(en?"Before procedure":"قبل بدء الإجراءات"):(en?"Ready for procedures":"جاهز للإجراءات"),cls:consentGap?"danger":"ok",go:"v-cases"},
+    {k:en?"Overdue follow-ups":"متابعات متأخرة",v:overdue,m:overdue?(en?"Call or schedule":"تحتاج اتصال أو تنظيم موعد"):(en?"No overdue follow-ups":"لا يوجد متأخر"),cls:overdue?"warn":"ok",go:"v-cases"},
+    {k:en?"Inventory risks":"مخاطر المخزون",v:stockRisk,m:stockRisk?(en?"Low stock or expiry risk":"نقص أو صلاحية قريبة"):(en?"Inventory is stable":"المخزون مضبوط"),cls:stockRisk?"warn":"ok",go:"v-stock"}
   ];
   box.innerHTML=cards.map(function(c,i){
     return '<button type="button" class="ops-card '+c.cls+'" data-ops="'+i+'"><span class="k">'+esc(c.k)+'</span><span class="v num">'+esc(c.v)+'</span><span class="m">'+esc(c.m)+'</span></button>';
@@ -3618,11 +3628,37 @@ function lastVisitDate(p){var v=lastVisit(p);return v?v.d:"";}
 function referrals(p){if(!p||!p.id)return 0;return PAT.filter(function(x){return x.refId===p.id;}).length;}
 function isVip(p){return patSpent(p)>=(+SET.vip||10000);}
 function ageFromDob(d){if(!d)return "";var b=dOf(d),n=dOf(today()),a=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;return a>=0&&a<120?String(a):"";}
+function renderClinicalSummary(){
+  if(!SH)return;
+  var box=$("sh-summary"),p=SH.p,v=SH.v,real=p.id?patById(p.id)||p:p,en=UILANG==="en";
+  if(!box)return;
+  var lv=lastVisit(real),cr=patCourses(real).filter(function(c){return c.left>0;});
+  var allergy=String(p.allergy||"").trim();
+  var risk=allergy&&!/^(لا|لا يوجد|مفيش|no|none|nil)$/i.test(allergy);
+  var danger=(p.flags||[]).filter(function(f){return f&&f!=="";});
+  var meds=String(p.meds||"").trim();
+  var laser=lv&&lv.ses&&lv.ses.type?(lv.ses.type+(lv.ses.type==="Laser"&&lv.ses.laser?" · "+lv.ses.laser:"")):"";
+  var need=consKeys(v.items||[]),have=(v.cons||[]).filter(function(c){return !c.voidAt;}).map(function(c){return c.t;});
+  var missing=need.filter(function(k){return have.indexOf(k)<0;});
+  var riskText=risk?allergy:(danger.length?danger.slice(0,2).join(" · "):((p.dm==="yes"||p.htn==="yes")?([p.dm==="yes"?(en?"Diabetes":"سكري"):"",p.htn==="yes"?(en?"Hypertension":"ضغط"):""].filter(Boolean).join(" · ")):(en?"No recorded alerts":"لا توجد تنبيهات مسجلة")));
+  var lastText=lv?(fmtD(lv.d)+" · "+(lv.ddx||lv.pdx||lv.s||(en?"Visit":"زيارة"))):(en?"No previous visits":"لا توجد زيارات سابقة");
+  var packageText=cr.length?(cr.map(function(c){return c.n+" · "+(en?"remaining ":"متبقي ")+c.left}).join(" | ")):(en?"No active package":"لا توجد باقة نشطة");
+  box.hidden=false;
+  box.innerHTML=
+    '<div class="cs-card '+(risk||danger.length?'danger':'')+'"><span class="k">'+(en?"Key patient alert":"تنبيه المريض الأهم")+'</span><b>'+esc(riskText)+(meds?' · '+(en?"Medications":"أدوية")+': '+esc(meds):'')+'</b></div>'+
+    '<div class="cs-card"><span class="k">'+(en?"Last visit / previous settings":"آخر زيارة / إعدادات سابقة")+'</span><b>'+esc(lastText+(laser?" · "+laser:""))+'</b></div>'+
+    '<div class="cs-card '+(cr.length?'warn':'')+'"><span class="k">'+(en?"Package / consent":"الباقة والموافقة")+'</span><b>'+esc(packageText)+(missing.length?' · '+(en?"Missing consents":"موافقة ناقصة")+': '+esc(missing.length):(en?' · Consents ready':' · الموافقات جاهزة'))+'</b></div>'+
+    '<button type="button" class="btn p cs-action" id="sh-summary-start">'+(en?"Start examination plan":"ابدأ خطة الكشف")+'</button>';
+  $("sh-summary-start").addEventListener("click",function(){
+    var target=$("v-ddx");if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.focus();}
+  });
+}
 function renderAlert(){if(!SH)return;var p=SH.p,parts=[];
   if((p.allergy||"").trim())parts.push('<b>حساسية:</b> '+esc(p.allergy));
   var fl=(p.flags||[]).filter(function(f){return f!=="حساسية من البنج"||true;});if(fl.length)parts.push('<b>تنبيهات:</b> '+esc(fl.join("، ")));
   if((p.meds||"").trim())parts.push('<b>أدوية حالية:</b> '+esc(p.meds));
   if(p.dm==="yes"||p.htn==="yes")parts.push([p.dm==="yes"?"سكر":"",p.htn==="yes"?"ضغط":""].filter(Boolean).join(" + "));
+  renderClinicalSummary();
   var box=$("sh-alert");box.hidden=!((p.allergy||"").trim()||fl.length);box.innerHTML='<span aria-hidden="true">⚠️</span><div>'+parts.join(" · ")+'</div>';
   var ltv=$("sh-ltv");if(p.id){var real=patById(p.id)||p,sp=patSpent(real),n=(real.visits||[]).length,lv=lastVisitDate(real),rf=referrals(real);
     ltv.innerHTML='<span class="pill'+(isVip(real)?' g':'')+'">'+(isVip(real)?"VIP · ":"")+'إجمالي '+fmt(sp)+' ج</span> <span class="pill">'+n+' زيارة</span>'+(lv?' <span class="pill">آخر زيارة '+esc(fmtD(lv))+'</span>':'')+(rf?' <span class="pill t">رشّح '+rf+'</span>':'')+(p.src?' <span class="pill">جه من: '+esc(srcName(p.src)||p.src)+'</span>':'');ltv.hidden=false;}else ltv.hidden=true;}

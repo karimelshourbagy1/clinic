@@ -561,6 +561,17 @@ dialog{border:0;border-radius:20px;box-shadow:0 24px 60px rgba(10,20,40,.25)}
 .ses-param-advanced summary{cursor:pointer;list-style:none;padding:9px 12px;font-weight:700;color:var(--muted)}
 .ses-param-advanced summary::-webkit-details-marker{display:none}
 .ses-param-advanced .grid{padding:12px}
+@media(max-width:980px){
+  .sheet{grid-template-columns:minmax(0,1fr);gap:12px}
+  .sheet>.card,.sheet>.bill{width:100%;min-width:0}
+  .bill{position:static}
+  .bill .bd{max-height:none}
+}
+@media(max-width:560px){
+  .wrap{padding-inline:12px}
+  .sheet .blk{padding:14px 12px}
+  .case-steps{top:56px}
+}
 @media(min-width:861px){.tabs button[data-low="1"]{display:none}.side-more{display:flex}}
 @media(max-width:860px){.patient-essential-grid,.ses-param-primary{grid-template-columns:repeat(2,minmax(0,1fr))}.side-more,.side-more-menu{display:none!important}}
 @media(max-width:560px){.patient-essential-grid,.ses-param-primary{grid-template-columns:1fr}.case-steps{grid-template-columns:repeat(2,minmax(0,1fr));top:56px}.case-step{text-align:start}}
